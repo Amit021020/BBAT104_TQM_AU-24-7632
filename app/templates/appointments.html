@@ -1,0 +1,90 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between
+                align-items-center mb-4">
+        <div>
+            <h2>Appointment Management</h2>
+            <a href="{{ url_for('book_appointment') }}"
+                class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i>
+                    Book Appointment
+            </a>
+            <p class="text-muted">
+                Manage hospital appointments and consultations.
+            </p>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Patient ID</th>
+                            <th>Doctor ID</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Duration</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for appointment in appointments %}
+                        <tr>
+                            <td>{{ appointment.id }}</td>
+                            <td>{{ appointment.patient_id }}</td>
+                            <td>{{ appointment.doctor_id }}</td>
+                            <td>{{ appointment.appointment_date }}</td>
+                            <td>{{ appointment.appointment_time }}</td>
+                            <td>
+                                {{ appointment.duration_minutes }} min
+                            </td>
+                            <td>
+                                {% if appointment.status == "Scheduled" %}
+                                    <span class="badge bg-primary">
+                                        Scheduled
+                                    </span>
+                                {% elif appointment.status == "Completed" %}
+                                    <span class="badge bg-success">
+                                        Completed
+                                    </span>
+                                {% elif appointment.status == "Cancelled" %}
+                                    <span class="badge bg-danger">
+                                        Cancelled
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary">
+                                        {{ appointment.status }}
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7"
+                                class="text-center text-muted py-4">
+                                No appointments found.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

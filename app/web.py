@@ -1,6 +1,6 @@
 import os
 from functools import wraps
-
+from app.services.appointment_service import get_all_appointments
 from flask import (
     Flask,
     render_template,
@@ -11,7 +11,14 @@ from flask import (
     flash,
     abort,
 )
-
+from datetime import date
+from flask import jsonify
+from datetime import date, datetime
+from app.services.doctor_schedule_service import get_available_slots
+from app.services.patient_service import get_all_patients
+from app.services.doctor_service import get_all_doctors
+from app.services.appointment_service import create_appointment
+from app.services.doctor_schedule_service import get_available_slots
 from flask_wtf.csrf import CSRFProtect
 
 from app.database.db import initialize_database, get_connection
@@ -601,6 +608,184 @@ def doctor_schedule(doctor_id):
         doctor=doctor,
         schedule=schedule,
     )
+
+@app.route("/appointments")
+@login_required
+def appointments():
+    role = session.get("role")
+
+    if role not in ("Admin", "Doctor", "Staff"):
+        abort(403)
+
+    appointment_records = get_all_appointments(role=role)
+
+    if isinstance(appointment_records, dict):
+        flash(
+            appointment_records.get(
+                "message", "Unable to load appointments."
+            ),
+            "danger",
+        )
+        appointment_records = []
+
+    return render_template(
+        "appointments.html",
+        appointments=appointment_records,
+    )
+
+@app.route("/appointments/book", methods=["GET", "POST"])
+@login_required
+def book_appointment():
+    role = session.get("role")
+
+    if role not in ("Admin", "Doctor", "Staff"):
+        abort(403)
+
+    patients = get_all_patients(role=role)
+    doctors = get_all_doctors(role=role)
+
+    if isinstance(patients, dict) or isinstance(doctors, dict):
+        flash("Unable to load patients or doctors.", "danger")
+        return redirect(url_for("appointments"))
+
+    if request.method == "POST":
+        try:
+            patient_id = int(request.form.get("patient_id", ""))
+            doctor_id = int(request.form.get("doctor_id", ""))
+            appointment_date = request.form.get(
+                "appointment_date", ""
+            )
+            appointment_time = request.form.get(
+                "appointment_time", ""
+            )
+            duration = int(
+                request.form.get("duration_minutes", "30")
+            )
+            reason = request.form.get("reason", "").strip()
+
+            if duration not in (30, 60):
+                raise ValueError("Invalid appointment duration.")
+
+            
+            if date.fromisoformat(appointment_date) < date.today():
+                raise ValueError(
+                    "Cannot book appointments in the past."
+                )
+
+            # Prevent booking appointments at past times
+            appointment_start = datetime.strptime(
+                f"{appointment_date} {appointment_time}",
+                "%Y-%m-%d %H:%M"
+            )
+
+            if appointment_start <= datetime.now():
+                raise ValueError(
+                    "Cannot book an appointment in the past."
+                )
+
+            # Check available slots
+            available_slots = get_available_slots(
+                doctor_id,
+                appointment_date,
+                duration,
+            )
+
+            if appointment_time not in available_slots:
+                raise ValueError(
+                    "Selected appointment slot is unavailable."
+                )
+
+           
+            result = create_appointment(
+                {
+                    "patient_id": patient_id,
+                    "doctor_id": doctor_id,
+                    "appointment_date": appointment_date,
+                    "appointment_time": appointment_time,
+                    "duration_minutes": duration,
+                    "reason": reason,
+                    "status": "Scheduled",
+                },
+                role=role,
+                user_id=session.get("user_id"),
+            )
+
+            if isinstance(result, dict):
+                if not result.get("success"):
+                    raise ValueError(
+                        result.get(
+                            "error",
+                            result.get(
+                                "message", "Appointment booking failed."
+                            ),
+                        )
+                    )
+
+            elif not isinstance(result, int):
+                raise ValueError("Appointment booking failed.")
+
+            flash(
+                "Appointment booked successfully!",
+                "success",
+            )
+            return redirect(url_for("appointments"))
+
+        except (ValueError, TypeError) as error:
+            flash(str(error), "danger")
+
+    return render_template(
+        "book_appointment.html",
+        patients=patients,
+        doctors=doctors,
+        today=date.today().isoformat(),
+    )
+
+@app.route("/api/appointments/available-slots")
+@login_required
+def available_appointment_slots():
+    role = session.get("role")
+
+    if role not in ("Admin", "Doctor", "Staff"):
+        abort(403)
+
+    try:
+        doctor_id = int(request.args.get("doctor_id", ""))
+        appointment_date = request.args.get("date", "")
+        duration = int(request.args.get("duration", "30"))
+
+        if duration not in (30, 60):
+            raise ValueError("Invalid duration.")
+
+        selected_date = date.fromisoformat(appointment_date)
+
+        if selected_date < date.today():
+            raise ValueError("Cannot select a past date.")
+
+        slots = get_available_slots(
+            doctor_id=doctor_id,
+            appointment_date=appointment_date,
+            duration_minutes=duration,
+        )
+
+        # Exclude times that have already passed today.
+        if selected_date == date.today():
+            current_time = datetime.now().strftime("%H:%M")
+            slots = [
+                slot for slot in slots
+                if slot > current_time
+            ]
+
+        return jsonify({
+            "success": True,
+            "slots": slots,
+        })
+
+    except (ValueError, TypeError) as error:
+        return jsonify({
+            "success": False,
+            "message": str(error),
+            "slots": [],
+        }), 400
 
 if __name__ == "__main__":
     app.run(debug=True, host="127.0.0.1")

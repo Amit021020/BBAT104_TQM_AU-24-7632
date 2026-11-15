@@ -63,10 +63,14 @@
                 Doctors
             </a>
 
-            <span class="nav-link-custom nav-disabled">
-                <i class="bi bi-calendar-check"></i>
-                Appointments
-            </span>
+            
+            <a href="{{ url_for('appointments') }}"
+                class="nav-link-custom
+                {% if request.endpoint == 'appointments' %}active{% endif %}">
+                    <i class="bi bi-calendar-check"></i>
+                    Appointments
+            </a>
+
 
             <span class="nav-link-custom nav-disabled">
                 <i class="bi bi-file-medical"></i>

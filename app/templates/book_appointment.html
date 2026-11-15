@@ -1,0 +1,239 @@
+
+{% extends "base.html" %}
+
+{% block title %}Book Appointment{% endblock %}
+{% block page_heading %}Book Appointment{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+
+                    <h4 class="mb-2">New Appointment</h4>
+                    <p class="text-muted mb-4">
+                        Select a patient, doctor and available
+                        consultation time.
+                    </p>
+
+                    <form method="POST"
+                          action="{{ url_for('book_appointment') }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Patient
+                            </label>
+
+                            <select name="patient_id"
+                                    class="form-select"
+                                    required>
+                                <option value="">
+                                    Select Patient
+                                </option>
+
+                                {% for patient in patients %}
+                                <option value="{{ patient.id }}">
+                                    {{ patient.name }}
+                                    ({{ patient.patient_code }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Doctor
+                            </label>
+
+                            <select name="doctor_id"
+                                    id="doctor_id"
+                                    class="form-select"
+                                    required>
+                                <option value="">
+                                    Select Doctor
+                                </option>
+
+                                {% for doctor in doctors %}
+                                <option value="{{ doctor.id }}">
+                                    {{ doctor.name }}
+                                    - {{ doctor.specialization }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    Appointment Date
+                                </label>
+
+                                <input type="date"
+                                       name="appointment_date"
+                                       id="appointment_date"
+                                       min="{{ today }}"
+                                       class="form-control"
+                                       required>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    Duration
+                                </label>
+
+                                <select name="duration_minutes"
+                                        id="duration_minutes"
+                                        class="form-select"
+                                        required>
+                                    <option value="30">
+                                        30 Minutes
+                                    </option>
+                                    <option value="60">
+                                        60 Minutes
+                                    </option>
+                                </select>
+                            </div>
+                        </div>
+
+                        
+                        <div class="mb-3">
+                            <label for="appointment_time" class="form-label">
+                                Available Appointment Time
+                            </label>
+
+                            <select name="appointment_time"
+                                    id="appointment_time"
+                                    class="form-select"
+                                    required
+                                    disabled>
+                                <option value="">
+                                    Select doctor and date first
+                                </option>
+                            </select>
+
+                            <div id="slot_message"
+                                class="form-text">
+                                Available times will appear automatically.
+                            </div>
+                        </div>
+
+
+                        <div class="mb-4">
+                            <label class="form-label">
+                                Reason for Visit
+                            </label>
+
+                            <textarea name="reason"
+                                      class="form-control"
+                                      rows="3"
+                                      placeholder="Describe the reason for consultation"></textarea>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit"
+                                    class="btn btn-primary">
+                                <i class="bi bi-calendar-plus"></i>
+                                Book Appointment
+                            </button>
+
+                            <a href="{{ url_for('appointments') }}"
+                               class="btn btn-outline-secondary">
+                                Cancel
+                            </a>
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const doctor = document.getElementById("doctor_id");
+    const dateInput = document.getElementById("appointment_date");
+    const duration = document.getElementById("duration_minutes");
+    const timeSelect = document.getElementById("appointment_time");
+    const message = document.getElementById("slot_message");
+
+    let requestNumber = 0;
+
+    async function loadAvailableSlots() {
+        const currentRequest = ++requestNumber;
+
+        timeSelect.disabled = true;
+        timeSelect.replaceChildren(new Option("Select a time", ""));
+
+        if (!doctor.value || !dateInput.value || !duration.value) {
+            message.textContent = "Select a doctor and date first.";
+            return;
+        }
+
+        message.textContent = "Checking available slots...";
+
+        const params = new URLSearchParams({
+            doctor_id: doctor.value,
+            date: dateInput.value,
+            duration: duration.value
+        });
+
+        try {
+            const response = await fetch(
+                `{{ url_for('available_appointment_slots') }}?${params}`,
+                { credentials: "same-origin" }
+            );
+
+            const data = await response.json();
+
+            // Ignore responses from outdated requests.
+            if (currentRequest !== requestNumber) return;
+
+            if (!response.ok || !data.success) {
+                throw new Error(
+                    data.message || "Unable to load available slots."
+                );
+            }
+
+            if (data.slots.length === 0) {
+                message.textContent =
+                    "No available slots for this doctor on this date.";
+                return;
+            }
+
+            for (const slot of data.slots) {
+                timeSelect.add(new Option(slot, slot));
+            }
+
+            timeSelect.disabled = false;
+            message.textContent =
+                `${data.slots.length} available time slots found.`;
+
+        } catch (error) {
+            if (currentRequest !== requestNumber) return;
+
+            message.textContent = error.message;
+            timeSelect.disabled = true;
+        }
+    }
+
+    doctor.addEventListener("change", loadAvailableSlots);
+    dateInput.addEventListener("change", loadAvailableSlots);
+    duration.addEventListener("change", loadAvailableSlots);
+
+    loadAvailableSlots();
+});
+</script>
+
+{% endblock %}
