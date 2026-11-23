@@ -7,156 +7,259 @@
 
 {% block content %}
 
-<div class="welcome-section mb-4">
-    <h3>Welcome back, {{ session.get('username') }}!</h3>
-    <p class="text-muted mb-0">
-        Here's what's happening at your hospital today.
-    </p>
-</div>
+{% set stats = stats | default({}, true) %}
 
-<div class="row g-4 mb-4">
+{% set total_patients = stats.get('total_patients', 0) %}
+{% set total_doctors = stats.get('total_doctors', 0) %}
+{% set total_appointments = stats.get('total_appointments', 0) %}
+{% set today_appointments = stats.get('today_appointments', 0) %}
 
-    {% set cards = [
-        ('Patients', stats.patients, 'bi-people', 'blue'),
-        ('Doctors', stats.doctors, 'bi-heart-pulse', 'green'),
-        ('Appointments', stats.appointments, 'bi-calendar-check', 'orange'),
-        ('Medical Records', stats.medical_records, 'bi-file-medical', 'purple'),
-        ('Bills', stats.bills, 'bi-receipt', 'teal')
-    ] %}
+{% set scheduled = stats.get('scheduled', 0) %}
+{% set in_progress = stats.get('in_progress', 0) %}
+{% set completed = stats.get('completed', 0) %}
+{% set cancelled = stats.get('cancelled', 0) %}
 
-    {% for label, value, icon, color in cards %}
+{% set completion_rate = stats.get('completion_rate', 0) %}
+{% set cancellation_rate = stats.get('cancellation_rate', 0) %}
 
-    <div class="col-xl-3 col-md-6">
+<div class="container-fluid py-4">
 
-        <div class="stat-card">
+    <!-- Dashboard Header -->
+    <div class="mb-4">
+        <h2 class="fw-bold mb-1">Hospital Dashboard</h2>
+        <p class="text-muted mb-0">
+            Hospital operations and quality performance overview.
+        </p>
+    </div>
 
-            <div class="stat-icon {{ color }}">
-                <i class="bi {{ icon }}"></i>
+    <!-- Hospital Statistics -->
+    <div class="row g-4 mb-5">
+
+        {% set cards = [
+            ('Total Patients', total_patients, 'bi-people', 'primary'),
+            ('Total Doctors', total_doctors, 'bi-heart-pulse', 'success'),
+            ('Total Appointments', total_appointments, 'bi-calendar-check', 'info'),
+            ("Today's Appointments", today_appointments, 'bi-calendar-day', 'warning')
+        ] %}
+
+        {% for title, value, icon, color in cards %}
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+
+                    <div class="d-flex justify-content-between align-items-center">
+
+                        <div>
+                            <p class="text-muted mb-2 small">
+                                {{ title }}
+                            </p>
+
+                            <h2 class="fw-bold mb-0">
+                                {{ value }}
+                            </h2>
+                        </div>
+
+                        <div class="bg-{{ color }}-subtle text-{{ color }}
+                                    rounded-3 p-3 fs-3">
+                            <i class="bi {{ icon }}"></i>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <!-- Appointment Overview -->
+    <div class="mb-3">
+        <h4 class="fw-semibold">Appointment Overview</h4>
+        <p class="text-muted small">
+            Current appointment distribution by status.
+        </p>
+    </div>
+
+    <div class="row g-4 mb-5">
+
+        {% set statuses = [
+            ('Scheduled', scheduled, 'primary', 'bi-calendar-event'),
+            ('In Progress', in_progress, 'warning', 'bi-hourglass-split'),
+            ('Completed', completed, 'success', 'bi-check-circle'),
+            ('Cancelled', cancelled, 'danger', 'bi-x-circle')
+        ] %}
+
+        {% for title, value, color, icon in statuses %}
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+
+                    <div class="d-flex justify-content-between align-items-center">
+
+                        <div>
+                            <p class="text-muted mb-2">
+                                {{ title }}
+                            </p>
+
+                            <h3 class="fw-bold text-{{ color }} mb-0">
+                                {{ value }}
+                            </h3>
+                        </div>
+
+                        <i class="bi {{ icon }} text-{{ color }} fs-3"
+                           aria-hidden="true"></i>
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <!-- TQM Performance Indicators -->
+    <div class="mb-3">
+        <h4 class="fw-semibold">TQM Performance Indicators</h4>
+        <p class="text-muted small">
+            Appointment completion and cancellation statistics.
+        </p>
+    </div>
+
+    <div class="row g-4 mb-4">
+
+        <!-- Completion Rate -->
+        <div class="col-lg-6">
+
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">
+                            Appointment Completion Rate
+                        </h5>
+
+                        <i class="bi bi-check-circle-fill text-success fs-4"
+                           aria-hidden="true"></i>
+                    </div>
+
+                    <h2 class="fw-bold text-success mb-3">
+                        {{ completion_rate }}%
+                    </h2>
+
+                    <div class="progress mb-3"
+                         style="height: 12px;">
+
+                        <div class="progress mb-3" style="height: 12px;">
+                            <div class="progress-bar bg-success"
+                                role="progressbar"
+                                aria-label="Appointment completion rate"
+                                style="--progress-width: {{ completion_rate }}%; width: var(--progress-width);"
+                                aria-valuenow="{{ completion_rate }}"
+                                aria-valuemin="0"
+                                aria-valuemax="100">
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <p class="text-muted small mb-0">
+                        Percentage of all recorded appointments
+                        marked as completed.
+                    </p>
+
+                </div>
             </div>
 
-            <div class="stat-info">
-                <p>{{ label }}</p>
-                <h2>{{ value }}</h2>
+        </div>
+
+        <!-- Cancellation Rate -->
+        <div class="col-lg-6">
+
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">
+                            Appointment Cancellation Rate
+                        </h5>
+
+                        <i class="bi bi-x-circle-fill text-danger fs-4"
+                           aria-hidden="true"></i>
+                    </div>
+
+                    <h2 class="fw-bold text-danger mb-3">
+                        {{ cancellation_rate }}%
+                    </h2>
+
+                    <div class="progress mb-3"
+                         style="height: 12px;">
+
+                        <div class="progress-bar bg-danger"
+                             role="progressbar"
+                             aria-label="Appointment cancellation rate"
+                             style="--progress-width: {{ cancellation_rate }}%; width: var(--progress-width);"
+                             aria-valuenow="{{ cancellation_rate }}"
+                             aria-valuemin="0"
+                             aria-valuemax="100">
+                        </div>
+
+                    </div>
+
+                    <p class="text-muted small mb-0">
+                        Percentage of all recorded appointments
+                        marked as cancelled.
+                    </p>
+
+                </div>
             </div>
 
         </div>
 
     </div>
 
-    {% endfor %}
+    <!-- Quick Actions -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
 
-</div>
+            <h5 class="fw-semibold mb-3">
+                Quick Actions
+            </h5>
 
-<div class="row g-4">
-
-    <div class="col-lg-8">
-
-        <div class="dashboard-card">
-
-            <div class="card-heading">
-                <div>
-                    <h5>Recent Patients</h5>
-                    <p>Latest patient registrations</p>
-                </div>
+            <div class="d-flex flex-wrap gap-2">
 
                 <a href="{{ url_for('patients') }}"
-                   class="btn btn-primary btn-sm">
-                    View All
+                   class="btn btn-outline-primary">
+                    <i class="bi bi-people me-1"></i>
+                    View Patients
                 </a>
-            </div>
 
-            <div class="table-responsive">
+                <a href="{{ url_for('doctors') }}"
+                   class="btn btn-outline-success">
+                    <i class="bi bi-heart-pulse me-1"></i>
+                    View Doctors
+                </a>
 
-                <table class="table align-middle">
+                <a href="{{ url_for('appointments') }}"
+                   class="btn btn-outline-info">
+                    <i class="bi bi-calendar-check me-1"></i>
+                    View Appointments
+                </a>
 
-                    <thead>
-                        <tr>
-                            <th>Patient Code</th>
-                            <th>Name</th>
-                            <th>Age</th>
-                            <th>Gender</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        {% for patient in recent_patients %}
-                        <tr>
-                            <td>
-                                <span class="patient-code">
-                                    {{ patient.patient_code }}
-                                </span>
-                            </td>
-
-                            <td>{{ patient.name }}</td>
-                            <td>{{ patient.age }}</td>
-                            <td>{{ patient.gender }}</td>
-                        </tr>
-
-                        {% else %}
-
-                        <tr>
-                            <td colspan="4" class="text-center text-muted">
-                                No patients registered yet.
-                            </td>
-                        </tr>
-
-                        {% endfor %}
-
-                    </tbody>
-
-                </table>
+                <a href="{{ url_for('book_appointment') }}"
+                   class="btn btn-primary">
+                    <i class="bi bi-calendar-plus me-1"></i>
+                    Book Appointment
+                </a>
 
             </div>
 
         </div>
-
-    </div>
-
-    <div class="col-lg-4">
-
-        <div class="dashboard-card">
-
-            <h5>Quality & Reliability</h5>
-
-            <p class="text-muted">
-                Q01 — Improve Reliability
-            </p>
-
-            <div class="quality-item">
-                <i class="bi bi-check-circle-fill text-success"></i>
-                Input Validation
-            </div>
-
-            <div class="quality-item">
-                <i class="bi bi-check-circle-fill text-success"></i>
-                Role-Based Access
-            </div>
-
-            <div class="quality-item">
-                <i class="bi bi-check-circle-fill text-success"></i>
-                Database Backup
-            </div>
-
-            <div class="quality-item">
-                <i class="bi bi-check-circle-fill text-success"></i>
-                Error Recovery
-            </div>
-
-            <div class="quality-item">
-                <i class="bi bi-check-circle-fill text-success"></i>
-                Audit Logging
-            </div>
-
-            <hr>
-
-            <p class="small text-muted mb-0">
-                Reliability features are implemented in the
-                backend. Live monitoring will be added later.
-            </p>
-
-        </div>
-
     </div>
 
 </div>

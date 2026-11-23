@@ -11,6 +11,8 @@ from flask import (
     flash,
     abort,
 )
+from app.services.dashboard_service import get_dashboard_statistics
+from app.services.appointment_service import change_appointment_status
 from datetime import date
 from flask import jsonify
 from datetime import date, datetime
@@ -41,6 +43,9 @@ from app.services.doctor_schedule_service import (
     save_doctor_schedule,
     get_available_slots,
 )
+from dotenv import load_dotenv
+from app.services.appointment_service import get_appointment_details
+load_dotenv()
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ["FLASK_SECRET_KEY"]
 app.config["SESSION_COOKIE_HTTPONLY"] = True
@@ -125,7 +130,7 @@ def dashboard():
     conn = get_connection()
 
     try:
-        stats = {}
+        stats = get_dashboard_statistics()
 
         tables = {
             "patients": "patients",
@@ -609,6 +614,7 @@ def doctor_schedule(doctor_id):
         schedule=schedule,
     )
 
+
 @app.route("/appointments")
 @login_required
 def appointments():
@@ -617,12 +623,31 @@ def appointments():
     if role not in ("Admin", "Doctor", "Staff"):
         abort(403)
 
-    appointment_records = get_all_appointments(role=role)
+    search = request.args.get("search", "").strip()
+    status = request.args.get("status", "").strip()
+
+    allowed_statuses = {
+        "",
+        "Scheduled",
+        "In Progress",
+        "Completed",
+        "Cancelled",
+    }
+
+    if status not in allowed_statuses:
+        abort(400)
+
+    appointment_records = get_appointment_details(
+        role=role,
+        search=search,
+        status=status,
+    )
 
     if isinstance(appointment_records, dict):
         flash(
             appointment_records.get(
-                "message", "Unable to load appointments."
+                "message",
+                "Unable to load appointments.",
             ),
             "danger",
         )
@@ -631,6 +656,8 @@ def appointments():
     return render_template(
         "appointments.html",
         appointments=appointment_records,
+        search=search,
+        selected_status=status,
     )
 
 @app.route("/appointments/book", methods=["GET", "POST"])
@@ -786,6 +813,37 @@ def available_appointment_slots():
             "message": str(error),
             "slots": [],
         }), 400
+
+@app.route(
+    "/appointments/<int:appointment_id>/status",
+    methods=["POST"]
+)
+@login_required
+def update_appointment_status(appointment_id):
+    role = session.get("role")
+
+    if role not in ("Admin", "Doctor", "Staff"):
+        abort(403)
+
+    new_status = request.form.get("status", "")
+
+    result = change_appointment_status(
+        appointment_id=appointment_id,
+        new_status=new_status,
+        role=role,
+        user_id=session.get("user_id"),
+    )
+
+    if result["success"]:
+        flash("Appointment status updated.", "success")
+    else:
+        flash(
+            result.get("error")
+            or result.get("message", "Status update failed."),
+            "danger",
+        )
+
+    return redirect(url_for("appointments"))
 
 if __name__ == "__main__":
     app.run(debug=True, host="127.0.0.1")

@@ -376,3 +376,144 @@ def delete_appointment(
         return result
 
     return result["result"]
+
+def change_appointment_status(
+    appointment_id,
+    new_status,
+    role="Admin",
+    user_id=None,
+):
+    allowed_transitions = {
+        "Scheduled": {"In Progress", "Cancelled"},
+        "In Progress": {"Completed", "Cancelled"},
+        "Completed": set(),
+        "Cancelled": set(),
+    }
+
+    if new_status not in {
+        "Scheduled", "In Progress", "Completed", "Cancelled"
+    }:
+        return {
+            "success": False,
+            "message": "Invalid appointment status.",
+        }
+
+    def operation(connection):
+        connection.execute("BEGIN IMMEDIATE")
+
+        appointment = connection.execute(
+            """
+            SELECT status
+            FROM appointments
+            WHERE id = ?
+            """,
+            (appointment_id,),
+        ).fetchone()
+
+        if appointment is None:
+            raise ValueError("Appointment not found.")
+
+        current_status = appointment["status"]
+
+        if new_status not in allowed_transitions.get(
+            current_status, set()
+        ):
+            raise ValueError(
+                f"Cannot change appointment from "
+                f"{current_status} to {new_status}."
+            )
+
+        connection.execute(
+            """
+            UPDATE appointments
+            SET status = ?
+            WHERE id = ?
+            """,
+            (new_status, appointment_id),
+        )
+
+        return appointment_id
+
+    return execute_reliable_operation(
+        operation=operation,
+        role=role,
+        permission="update_appointments",
+        module="appointment",
+        operation_name="UPDATE_STATUS",
+        record_id=appointment_id,
+        user_id=user_id,
+    )
+
+def get_appointment_details(
+    role="Admin",
+    search="",
+    status="",
+):
+    """
+    Return appointments with patient and doctor details.
+    Supports searching and filtering.
+    """
+
+    if role not in ("Admin", "Doctor", "Staff"):
+        return {
+            "success": False,
+            "message": "Permission denied.",
+        }
+
+    connection = get_connection()
+
+    try:
+        query = """
+            SELECT
+                a.id,
+                a.patient_id,
+                a.doctor_id,
+                a.appointment_date,
+                a.appointment_time,
+                a.duration_minutes,
+                a.reason,
+                a.status,
+                p.name AS patient_name,
+                p.patient_code,
+                d.name AS doctor_name,
+                d.doctor_code,
+                d.specialization
+            FROM appointments a
+            JOIN patients p ON a.patient_id = p.id
+            JOIN doctors d ON a.doctor_id = d.id
+            WHERE 1 = 1
+        """
+
+        parameters = []
+
+        if search:
+            query += """
+                AND (
+                    p.name LIKE ?
+                    OR p.patient_code LIKE ?
+                    OR d.name LIKE ?
+                    OR d.doctor_code LIKE ?
+                )
+            """
+
+            search_value = f"%{search}%"
+            parameters.extend([search_value] * 4)
+
+        if status:
+            query += " AND a.status = ?"
+            parameters.append(status)
+
+        query += """
+            ORDER BY
+                a.appointment_date DESC,
+                a.appointment_time DESC,
+                a.id DESC
+        """
+
+        return connection.execute(
+            query,
+            parameters,
+        ).fetchall()
+
+    finally:
+        connection.close()

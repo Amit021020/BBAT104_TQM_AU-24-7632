@@ -22,6 +22,68 @@
 
     <div class="card shadow-sm">
         <div class="card-body">
+            
+            <form method="GET"
+                action="{{ url_for('appointments') }}"
+                class="row g-3 mb-4">
+
+                <div class="col-md-6">
+                    <label for="search" class="form-label">
+                        Search Appointments
+                    </label>
+
+                    <input type="search"
+                        id="search"
+                        name="search"
+                        class="form-control"
+                        placeholder="Patient or doctor name/code"
+                        value="{{ search }}">
+                </div>
+
+                <div class="col-md-3">
+                    <label for="status" class="form-label">
+                        Appointment Status
+                    </label>
+
+                    <select id="status"
+                            name="status"
+                            class="form-select">
+
+                        <option value="">All Statuses</option>
+
+                        {% for status_option in [
+                            'Scheduled',
+                            'In Progress',
+                            'Completed',
+                            'Cancelled'
+                        ] %}
+
+                        <option value="{{ status_option }}"
+                            {% if selected_status == status_option %}
+                                selected
+                            {% endif %}>
+                            {{ status_option }}
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+                </div>
+
+                <div class="col-md-3 d-flex align-items-end gap-2">
+                    <button type="submit"
+                            class="btn btn-primary">
+                        <i class="bi bi-search"></i>
+                        Search
+                    </button>
+
+                    <a href="{{ url_for('appointments') }}"
+                    class="btn btn-outline-secondary">
+                        Reset
+                    </a>
+                </div>
+
+            </form>
 
             <div class="table-responsive">
                 <table class="table table-hover align-middle">
@@ -29,12 +91,13 @@
                     <thead>
                         <tr>
                             <th>ID</th>
-                            <th>Patient ID</th>
-                            <th>Doctor ID</th>
+                            <th>Patient</th>
+                            <th>Doctor</th>
                             <th>Date</th>
                             <th>Time</th>
                             <th>Duration</th>
                             <th>Status</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
 
@@ -42,8 +105,27 @@
                         {% for appointment in appointments %}
                         <tr>
                             <td>{{ appointment.id }}</td>
-                            <td>{{ appointment.patient_id }}</td>
-                            <td>{{ appointment.doctor_id }}</td>
+                            
+                            <td>
+                                <div class="fw-semibold">
+                                    {{ appointment.patient_name }}
+                                </div>
+
+                                <small class="text-muted">
+                                    {{ appointment.patient_code }}
+                                </small>
+                            </td>
+
+                            <td>
+                                <div class="fw-semibold">
+                                    {{ appointment.doctor_name }}
+                                </div>
+
+                                <small class="text-muted">
+                                    {{ appointment.specialization }}
+                                </small>
+                            </td>
+
                             <td>{{ appointment.appointment_date }}</td>
                             <td>{{ appointment.appointment_time }}</td>
                             <td>
@@ -68,11 +150,89 @@
                                     </span>
                                 {% endif %}
                             </td>
+
+                            <td>
+                                {% if appointment.status == "Scheduled" %}
+
+                                <form method="POST"
+                                    action="{{ url_for('update_appointment_status',
+                                                        appointment_id=appointment.id) }}"
+                                    class="d-inline">
+
+                                    <input type="hidden"
+                                        name="csrf_token"
+                                        value="{{ csrf_token() }}">
+
+                                    <input type="hidden"
+                                        name="status"
+                                        value="In Progress">
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-primary">
+                                        Start
+                                    </button>
+                                </form>
+
+                                {% endif %}
+
+                                {% if appointment.status == "In Progress" %}
+
+                                <form method="POST"
+                                    action="{{ url_for('update_appointment_status',
+                                                        appointment_id=appointment.id) }}"
+                                    class="d-inline">
+
+                                    <input type="hidden"
+                                        name="csrf_token"
+                                        value="{{ csrf_token() }}">
+
+                                    <input type="hidden"
+                                        name="status"
+                                        value="Completed">
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-success">
+                                        Complete
+                                    </button>
+                                </form>
+
+                                {% endif %}
+
+                                {% if appointment.status in ["Scheduled", "In Progress"] %}
+
+                                <form method="POST"
+                                    action="{{ url_for('update_appointment_status',
+                                                        appointment_id=appointment.id) }}"
+                                    class="d-inline"
+                                    onsubmit="return confirm('Cancel this appointment?')">
+
+                                    <input type="hidden"
+                                        name="csrf_token"
+                                        value="{{ csrf_token() }}">
+
+                                    <input type="hidden"
+                                        name="status"
+                                        value="Cancelled">
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-danger">
+                                        Cancel
+                                    </button>
+                                </form>
+
+                                {% endif %}
+
+                                {% if appointment.status in ["Completed", "Cancelled"] %}
+                                    <span class="text-muted small">
+                                        No actions
+                                    </span>
+                                {% endif %}
+                            </td>
+
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="7"
-                                class="text-center text-muted py-4">
+                            <td colspan="8" class="text-center text-muted py-4">
                                 No appointments found.
                             </td>
                         </tr>

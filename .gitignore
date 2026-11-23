@@ -27,3 +27,5 @@ logs/*.log
 # OS and editor files
 .DS_Store
 .vscode/
+
+.env
