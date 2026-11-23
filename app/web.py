@@ -11,6 +11,12 @@ from flask import (
     flash,
     abort,
 )
+from app.services.medical_record_service import (
+    get_medical_record_details,
+)
+from app.services.medical_record_service import (
+    create_medical_record,
+)
 from app.services.dashboard_service import get_dashboard_statistics
 from app.services.appointment_service import change_appointment_status
 from datetime import date
@@ -844,6 +850,145 @@ def update_appointment_status(appointment_id):
         )
 
     return redirect(url_for("appointments"))
+
+@app.route("/medical-records")
+@login_required
+def medical_records():
+    role = session.get("role")
+
+    if role not in ("Admin", "Doctor"):
+        abort(403)
+
+    search = request.args.get("search", "").strip()
+
+    records = get_medical_record_details(
+        role=role,
+        search=search,
+    )
+
+    if isinstance(records, dict):
+        flash(
+            records.get("message", "Unable to load medical records."),
+            "danger",
+        )
+        records = []
+
+    return render_template(
+        "medical_records.html",
+        records=records,
+        search=search,
+    )
+
+@app.route("/medical-records/add", methods=["GET", "POST"])
+@login_required
+def add_medical_record():
+    role = session.get("role")
+
+    if role not in ("Admin", "Doctor"):
+        abort(403)
+
+    patients = get_all_patients(role=role)
+    doctors = get_all_doctors(role=role)
+
+    if isinstance(patients, dict) or isinstance(doctors, dict):
+        flash(
+            "Unable to load patients or doctors.",
+            "danger",
+        )
+        return redirect(url_for("medical_records"))
+
+    if request.method == "POST":
+
+        try:
+            patient_id = int(request.form.get("patient_id", ""))
+            doctor_id = int(request.form.get("doctor_id", ""))
+
+        except (ValueError, TypeError):
+            flash(
+                "Please select a valid patient and doctor.",
+                "danger",
+            )
+            return redirect(url_for("add_medical_record"))
+
+        diagnosis = request.form.get("diagnosis", "").strip()
+        prescription = request.form.get("prescription", "").strip()
+        notes = request.form.get("notes", "").strip()
+        record_date = request.form.get("record_date", "").strip()
+
+        if not diagnosis:
+            flash("Diagnosis is required.", "danger")
+            return redirect(url_for("add_medical_record"))
+
+        try:
+            selected_date = date.fromisoformat(record_date)
+        except ValueError:
+            flash("Invalid record date.", "danger")
+            return redirect(url_for("add_medical_record"))
+
+        if selected_date > date.today():
+            flash(
+                "Medical record date cannot be in the future.",
+                "danger",
+            )
+            return redirect(url_for("add_medical_record"))
+
+        valid_patient_ids = {patient["id"] for patient in patients}
+        valid_doctor_ids = {doctor["id"] for doctor in doctors}
+
+        if (
+            patient_id not in valid_patient_ids
+            or doctor_id not in valid_doctor_ids
+        ):
+            flash(
+                "Selected patient or doctor does not exist.",
+                "danger",
+            )
+            return redirect(url_for("add_medical_record"))
+
+        data = {
+            "patient_id": patient_id,
+            "doctor_id": doctor_id,
+            "diagnosis": diagnosis,
+            "prescription": prescription,
+            "notes": notes,
+            "record_date": record_date,
+        }
+
+        result = create_medical_record(
+            data=data,
+            role=role,
+            user_id=session.get("user_id"),
+        )
+
+        if isinstance(result, dict):
+            flash(
+                result.get("error")
+                or result.get("message")
+                or "Unable to create medical record.",
+                "danger",
+            )
+            return redirect(url_for("add_medical_record"))
+
+        if not isinstance(result, int) or isinstance(result, bool):
+            flash(
+                "Medical record creation returned an unexpected result.",
+                "danger",
+            )
+            return redirect(url_for("add_medical_record"))
+
+        flash(
+            "Medical record created successfully.",
+            "success",
+        )
+
+        return redirect(url_for("medical_records"))
+
+    return render_template(
+        "add_medical_record.html",
+        patients=patients,
+        doctors=doctors,
+        today=date.today().isoformat(),
+    )
 
 if __name__ == "__main__":
     app.run(debug=True, host="127.0.0.1")

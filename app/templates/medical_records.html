@@ -1,0 +1,183 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Medical Records | MediCare HMS
+{% endblock %}
+
+{% block page_heading %}
+Medical Records Management
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-3 mb-4">
+
+        <div>
+            <h2 class="fw-bold mb-1">
+                Medical Records
+            </h2>
+
+            <p class="text-muted mb-0">
+                View patient diagnoses, prescriptions,
+                and consultation history.
+            </p>
+            <a href="{{ url_for('add_medical_record') }}"
+            class="btn btn-primary">
+
+                <i class="bi bi-plus-circle me-1"></i>
+                Add Medical Record
+
+            </a>
+        </div>
+
+    </div>
+
+    <!-- Search -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+
+            <form method="GET"
+                  action="{{ url_for('medical_records') }}"
+                  class="row g-3">
+
+                <div class="col-md-9">
+
+                    <label for="search"
+                           class="form-label">
+                        Search Medical Records
+                    </label>
+
+                    <input type="search"
+                           id="search"
+                           name="search"
+                           class="form-control"
+                           placeholder="Patient, doctor, or diagnosis"
+                           value="{{ search }}">
+
+                </div>
+
+                <div class="col-md-3 d-flex
+                            align-items-end gap-2">
+
+                    <button type="submit"
+                            class="btn btn-primary">
+
+                        <i class="bi bi-search"></i>
+                        Search
+
+                    </button>
+
+                    <a href="{{ url_for('medical_records') }}"
+                       class="btn btn-outline-secondary">
+                        Reset
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+    <!-- Records Table -->
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-transparent py-3">
+
+            <h5 class="mb-0">
+                Patient Medical Records
+            </h5>
+
+        </div>
+
+        <div class="card-body p-0">
+
+            <div class="table-responsive">
+
+                <table class="table table-hover
+                              align-middle mb-0">
+
+                    <thead class="table-light">
+
+                        <tr>
+                            <th scope="col">Record ID</th>
+                            <th scope="col">Patient</th>
+                            <th scope="col">Doctor</th>
+                            <th scope="col">Diagnosis</th>
+                            <th scope="col">Prescription</th>
+                            <th scope="col">Record Date</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for record in records %}
+
+                        <tr>
+
+                            <td>
+                                #{{ record.id }}
+                            </td>
+
+                            <td class="fw-semibold">
+                                {{ record.patient_name }}
+                            </td>
+
+                            <td>
+                                {{ record.doctor_name }}
+                            </td>
+
+                            <td>
+                                {{ record.diagnosis }}
+                            </td>
+
+                            <td>
+                                {% if record.prescription %}
+                                    {{ record.prescription | truncate(60) }}
+                                {% else %}
+                                    <span class="text-muted">
+                                        Not specified
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ record.record_date }}
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="6"
+                                class="text-center text-muted py-5">
+
+                                <i class="bi bi-file-earmark-medical
+                                          fs-2 d-block mb-2"></i>
+
+                                No medical records found.
+
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

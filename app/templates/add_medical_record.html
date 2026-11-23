@@ -1,0 +1,174 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Add Medical Record | MediCare HMS
+{% endblock %}
+
+{% block page_heading %}
+Add Medical Record
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <div class="row justify-content-center">
+        <div class="col-lg-9 col-xl-8">
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-header bg-transparent py-3">
+                    <h4 class="fw-semibold mb-1">
+                        <i class="bi bi-file-earmark-medical me-2"></i>
+                        New Medical Record
+                    </h4>
+
+                    <p class="text-muted small mb-0">
+                        Enter patient consultation and treatment information.
+                    </p>
+                </div>
+
+                <div class="card-body p-4">
+
+                    <form method="POST"
+                          action="{{ url_for('add_medical_record') }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <!-- Patient -->
+                        <div class="mb-3">
+                            <label for="patient_id" class="form-label">
+                                Patient <span class="text-danger">*</span>
+                            </label>
+
+                            <select class="form-select"
+                                    id="patient_id"
+                                    name="patient_id"
+                                    required>
+
+                                <option value="">Select Patient</option>
+
+                                {% for patient in patients %}
+                                <option value="{{ patient.id }}">
+                                    {{ patient.name }}
+                                    (ID: {{ patient.id }})
+                                </option>
+                                {% endfor %}
+
+                            </select>
+                        </div>
+
+                        <!-- Doctor -->
+                        <div class="mb-3">
+                            <label for="doctor_id" class="form-label">
+                                Consulting Doctor
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <select class="form-select"
+                                    id="doctor_id"
+                                    name="doctor_id"
+                                    required>
+
+                                <option value="">Select Doctor</option>
+
+                                {% for doctor in doctors %}
+                                <option value="{{ doctor.id }}">
+                                    {{ doctor.name }}
+                                </option>
+                                {% endfor %}
+
+                            </select>
+                        </div>
+
+                        <!-- Record Date -->
+                        <div class="mb-3">
+                            <label for="record_date" class="form-label">
+                                Consultation Date
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <input type="date"
+                                   class="form-control"
+                                   id="record_date"
+                                   name="record_date"
+                                   value="{{ today }}"
+                                   max="{{ today }}"
+                                   required>
+                        </div>
+
+                        <!-- Diagnosis -->
+                        <div class="mb-3">
+                            <label for="diagnosis" class="form-label">
+                                Diagnosis
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <textarea class="form-control"
+                                      id="diagnosis"
+                                      name="diagnosis"
+                                      rows="3"
+                                      maxlength="2000"
+                                      placeholder="Enter patient diagnosis"
+                                      required></textarea>
+                        </div>
+
+                        <!-- Prescription -->
+                        <div class="mb-3">
+                            <label for="prescription" class="form-label">
+                                Prescription
+                            </label>
+
+                            <textarea class="form-control"
+                                      id="prescription"
+                                      name="prescription"
+                                      rows="4"
+                                      maxlength="5000"
+                                      placeholder="Enter prescribed medications and instructions"></textarea>
+                        </div>
+
+                        <!-- Additional Notes -->
+                        <div class="mb-4">
+                            <label for="notes" class="form-label">
+                                Additional Notes
+                            </label>
+
+                            <textarea class="form-control"
+                                      id="notes"
+                                      name="notes"
+                                      rows="4"
+                                      maxlength="5000"
+                                      placeholder="Enter consultation observations or follow-up notes"></textarea>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="d-flex justify-content-end gap-2">
+
+                            <a href="{{ url_for('medical_records') }}"
+                               class="btn btn-outline-secondary">
+                                Cancel
+                            </a>
+
+                            <button type="submit"
+                                    class="btn btn-primary">
+                                <i class="bi bi-save me-1"></i>
+                                Save Medical Record
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
