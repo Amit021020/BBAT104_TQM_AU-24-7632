@@ -161,3 +161,62 @@ def delete_medical_record(
         return result
 
     return result["result"]
+
+def get_medical_record_details(role="Admin", search=""):
+    """
+    Retrieve medical records with patient and doctor names.
+    """
+
+    if role not in ("Admin", "Doctor"):
+        return {
+            "success": False,
+            "message": "Permission denied.",
+        }
+
+    connection = get_connection()
+
+    try:
+        query = """
+            SELECT
+                mr.id,
+                mr.patient_id,
+                mr.doctor_id,
+                mr.diagnosis,
+                mr.prescription,
+                mr.notes,
+                mr.record_date,
+                p.name AS patient_name,
+                d.name AS doctor_name
+            FROM medical_records mr
+            INNER JOIN patients p
+                ON mr.patient_id = p.id
+            INNER JOIN doctors d
+                ON mr.doctor_id = d.id
+            WHERE 1 = 1
+        """
+
+        parameters = []
+
+        if search:
+            query += """
+                AND (
+                    p.name LIKE ?
+                    OR d.name LIKE ?
+                    OR mr.diagnosis LIKE ?
+                )
+            """
+
+            search_value = f"%{search}%"
+            parameters.extend([search_value] * 3)
+
+        query += """
+            ORDER BY mr.record_date DESC, mr.id DESC
+        """
+
+        return connection.execute(
+            query,
+            parameters,
+        ).fetchall()
+
+    finally:
+        connection.close()

@@ -72,10 +72,23 @@
             </a>
 
 
-            <span class="nav-link-custom nav-disabled">
-                <i class="bi bi-file-medical"></i>
-                Medical Records
-            </span>
+            
+            {% if session.get('role') in ('Admin', 'Doctor') %}
+
+            <a href="{{ url_for('medical_records') }}"
+            class="nav-link-custom
+                    {% if request.endpoint == 'medical_records' %}
+                        active
+                    {% endif %}">
+
+                <i class="bi bi-file-earmark-medical"></i>
+
+                <span>Medical Records</span>
+
+            </a>
+
+            {% endif %}
+
 
             <span class="nav-link-custom nav-disabled">
                 <i class="bi bi-receipt"></i>
