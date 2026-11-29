@@ -1,0 +1,123 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+View Medical Record | MediCare HMS
+{% endblock %}
+
+{% block page_heading %}
+Medical Record Details
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-3 mb-4">
+
+        <div>
+            <h2 class="fw-bold mb-1">
+                Medical Record #{{ record.id }}
+            </h2>
+
+            <p class="text-muted mb-0">
+                Consultation and treatment details
+            </p>
+        </div>
+
+        <div class="d-flex gap-2">
+
+            <a href="{{ url_for('medical_records') }}"
+               class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>
+                Back
+            </a>
+
+            <a href="{{ url_for(
+                'edit_medical_record',
+                record_id=record.id
+            ) }}"
+               class="btn btn-primary">
+                <i class="bi bi-pencil-square me-1"></i>
+                Edit Record
+            </a>
+
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent py-3">
+            <h5 class="mb-0">Consultation Information</h5>
+        </div>
+
+        <div class="card-body p-4">
+
+            <div class="row g-4">
+
+                <div class="col-md-6">
+                    <div class="text-muted small">Patient</div>
+                    <div class="fw-semibold">
+                        {{ record.patient_name }}
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="text-muted small">Consulting Doctor</div>
+                    <div class="fw-semibold">
+                        {{ record.doctor_name }}
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="text-muted small">Record ID</div>
+                    <div class="fw-semibold">
+                        #{{ record.id }}
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="text-muted small">Consultation Date</div>
+                    <div class="fw-semibold">
+                        {{ record.record_date }}
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-transparent py-3">
+            <h5 class="mb-0">Medical Information</h5>
+        </div>
+
+        <div class="card-body p-4">
+
+            <h6 class="fw-bold">Diagnosis</h6>
+
+            <p class="mb-4"
+               style="white-space: pre-wrap;">{{ record.diagnosis }}</p>
+
+            <hr>
+
+            <h6 class="fw-bold">Prescription</h6>
+
+            <p class="mb-4"
+               style="white-space: pre-wrap;">{{ record.prescription or 'Not specified' }}</p>
+
+            <hr>
+
+            <h6 class="fw-bold">Additional Notes</h6>
+
+            <p class="mb-0"
+               style="white-space: pre-wrap;">{{ record.notes or 'No additional notes' }}</p>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

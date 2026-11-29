@@ -1,20 +1,16 @@
 
 {% extends "base.html" %}
 
-{% block title %}
-Medical Records | MediCare HMS
-{% endblock %}
+{% block title %}Medical Records | MediCare HMS{% endblock %}
 
-{% block page_heading %}
-Medical Records Management
-{% endblock %}
+{% block page_heading %}Medical Records Management{% endblock %}
 
 {% block content %}
 
 <div class="container-fluid py-4">
 
-    <div class="d-flex justify-content-between
-                align-items-center flex-wrap gap-3 mb-4">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
 
         <div>
             <h2 class="fw-bold mb-1">
@@ -25,20 +21,21 @@ Medical Records Management
                 View patient diagnoses, prescriptions,
                 and consultation history.
             </p>
-            <a href="{{ url_for('add_medical_record') }}"
-            class="btn btn-primary">
-
-                <i class="bi bi-plus-circle me-1"></i>
-                Add Medical Record
-
-            </a>
         </div>
+
+        <a href="{{ url_for('add_medical_record') }}"
+           class="btn btn-primary">
+
+            <i class="bi bi-plus-circle me-1"></i>
+            Add Medical Record
+
+        </a>
 
     </div>
 
-    <!-- Search -->
+    <!-- Search Section -->
     <div class="card border-0 shadow-sm mb-4">
-        <div class="card-body">
+        <div class="card-body p-4">
 
             <form method="GET"
                   action="{{ url_for('medical_records') }}"
@@ -46,8 +43,7 @@ Medical Records Management
 
                 <div class="col-md-9">
 
-                    <label for="search"
-                           class="form-label">
+                    <label for="search" class="form-label">
                         Search Medical Records
                     </label>
 
@@ -55,25 +51,27 @@ Medical Records Management
                            id="search"
                            name="search"
                            class="form-control"
-                           placeholder="Patient, doctor, or diagnosis"
-                           value="{{ search }}">
+                           placeholder="Search by patient, doctor, or diagnosis"
+                           value="{{ search | default('', true) }}">
 
                 </div>
 
-                <div class="col-md-3 d-flex
-                            align-items-end gap-2">
+                <div class="col-md-3 d-flex align-items-end gap-2">
 
                     <button type="submit"
                             class="btn btn-primary">
 
-                        <i class="bi bi-search"></i>
+                        <i class="bi bi-search me-1"></i>
                         Search
 
                     </button>
 
                     <a href="{{ url_for('medical_records') }}"
                        class="btn btn-outline-secondary">
+
+                        <i class="bi bi-arrow-clockwise me-1"></i>
                         Reset
+
                     </a>
 
                 </div>
@@ -83,14 +81,23 @@ Medical Records Management
         </div>
     </div>
 
-    <!-- Records Table -->
+    <!-- Medical Records Table -->
     <div class="card border-0 shadow-sm">
 
         <div class="card-header bg-transparent py-3">
 
-            <h5 class="mb-0">
-                Patient Medical Records
-            </h5>
+            <div class="d-flex justify-content-between align-items-center">
+
+                <h5 class="mb-0">
+                    <i class="bi bi-file-earmark-medical me-2"></i>
+                    Patient Medical Records
+                </h5>
+
+                <span class="badge bg-primary">
+                    {{ records | length }} Records
+                </span>
+
+            </div>
 
         </div>
 
@@ -98,8 +105,7 @@ Medical Records Management
 
             <div class="table-responsive">
 
-                <table class="table table-hover
-                              align-middle mb-0">
+                <table class="table table-hover align-middle mb-0">
 
                     <thead class="table-light">
 
@@ -110,6 +116,7 @@ Medical Records Management
                             <th scope="col">Diagnosis</th>
                             <th scope="col">Prescription</th>
                             <th scope="col">Record Date</th>
+                            <th scope="col">Actions</th>
                         </tr>
 
                     </thead>
@@ -120,50 +127,121 @@ Medical Records Management
 
                         <tr>
 
-                            <td>
+                            <!-- Record ID -->
+                            <td class="fw-semibold">
                                 #{{ record.id }}
                             </td>
 
-                            <td class="fw-semibold">
-                                {{ record.patient_name }}
+                            <!-- Patient Name -->
+                            <td>
+                                <div class="fw-semibold">
+                                    {{ record.patient_name }}
+                                </div>
+
+                                <small class="text-muted">
+                                    Patient ID: {{ record.patient_id }}
+                                </small>
                             </td>
 
+                            <!-- Doctor Name -->
                             <td>
                                 {{ record.doctor_name }}
                             </td>
 
+                            <!-- Diagnosis -->
                             <td>
-                                {{ record.diagnosis }}
+                                <span title="{{ record.diagnosis }}">
+                                    {{ record.diagnosis | truncate(65) }}
+                                </span>
                             </td>
 
+                            <!-- Prescription -->
                             <td>
+
                                 {% if record.prescription %}
-                                    {{ record.prescription | truncate(60) }}
+
+                                    <span title="{{ record.prescription }}">
+                                        {{ record.prescription | truncate(60) }}
+                                    </span>
+
                                 {% else %}
+
                                     <span class="text-muted">
                                         Not specified
                                     </span>
+
                                 {% endif %}
+
                             </td>
 
+                            <!-- Consultation Date -->
                             <td>
+                                <i class="bi bi-calendar-event me-1 text-muted"></i>
                                 {{ record.record_date }}
+                            </td>
+
+                            <!-- Actions -->
+                            <td>
+
+                                <div class="d-flex flex-wrap gap-2">
+
+                                    <a href="{{ url_for(
+                                        'view_medical_record',
+                                        record_id=record.id
+                                    ) }}"
+                                       class="btn btn-sm btn-outline-primary">
+
+                                        <i class="bi bi-eye me-1"></i>
+                                        View
+
+                                    </a>
+
+                                    <a href="{{ url_for(
+                                        'patient_medical_history',
+                                        patient_id=record.patient_id
+                                    ) }}"
+                                       class="btn btn-sm btn-outline-success">
+
+                                        <i class="bi bi-clock-history me-1"></i>
+                                        History
+
+                                    </a>
+
+                                </div>
+
                             </td>
 
                         </tr>
 
                         {% else %}
 
+                        <!-- Empty State -->
                         <tr>
-                            <td colspan="6"
+
+                            <td colspan="7"
                                 class="text-center text-muted py-5">
 
-                                <i class="bi bi-file-earmark-medical
-                                          fs-2 d-block mb-2"></i>
+                                <i class="bi bi-file-earmark-medical fs-1 d-block mb-3"></i>
 
-                                No medical records found.
+                                <h5 class="fw-semibold">
+                                    No Medical Records Found
+                                </h5>
+
+                                <p class="mb-3">
+                                    No records match your search,
+                                    or no medical records have been added yet.
+                                </p>
+
+                                <a href="{{ url_for('medical_records') }}"
+                                   class="btn btn-outline-primary btn-sm">
+
+                                    <i class="bi bi-arrow-clockwise me-1"></i>
+                                    Clear Search
+
+                                </a>
 
                             </td>
+
                         </tr>
 
                         {% endfor %}

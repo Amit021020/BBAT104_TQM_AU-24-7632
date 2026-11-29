@@ -13,6 +13,9 @@ from flask import (
 )
 from app.services.medical_record_service import (
     get_medical_record_details,
+    get_medical_record_by_id,
+    update_medical_record,
+    get_patient_medical_history,
 )
 from app.services.medical_record_service import (
     create_medical_record,
@@ -988,6 +991,174 @@ def add_medical_record():
         patients=patients,
         doctors=doctors,
         today=date.today().isoformat(),
+    )
+
+@app.route("/medical-records/<int:record_id>")
+@login_required
+def view_medical_record(record_id):
+    role = session.get("role")
+
+    if role not in ("Admin", "Doctor"):
+        abort(403)
+
+    record = get_medical_record_by_id(
+        record_id,
+        role=role,
+    )
+
+    if isinstance(record, dict):
+        abort(403)
+
+    if record is None:
+        abort(404)
+
+    return render_template(
+        "view_medical_record.html",
+        record=record,
+    )
+
+@app.route(
+    "/medical-records/<int:record_id>/edit",
+    methods=["GET", "POST"],
+)
+@login_required
+def edit_medical_record(record_id):
+    role = session.get("role")
+
+    if role not in ("Admin", "Doctor"):
+        abort(403)
+
+    record = get_medical_record_by_id(
+        record_id,
+        role=role,
+    )
+
+    if isinstance(record, dict):
+        abort(403)
+
+    if record is None:
+        abort(404)
+
+    if request.method == "POST":
+
+        diagnosis = request.form.get("diagnosis", "").strip()
+        prescription = request.form.get("prescription", "").strip()
+        notes = request.form.get("notes", "").strip()
+
+        if not diagnosis:
+            flash("Diagnosis is required.", "danger")
+            return redirect(
+                url_for(
+                    "edit_medical_record",
+                    record_id=record_id,
+                )
+            )
+
+        if (
+            len(diagnosis) > 2000
+            or len(prescription) > 5000
+            or len(notes) > 5000
+        ):
+            flash("One or more fields are too long.", "danger")
+            return redirect(
+                url_for(
+                    "edit_medical_record",
+                    record_id=record_id,
+                )
+            )
+
+        data = {
+            "patient_id": record["patient_id"],
+            "doctor_id": record["doctor_id"],
+            "record_date": record["record_date"],
+            "diagnosis": diagnosis,
+            "prescription": prescription,
+            "notes": notes,
+        }
+
+        result = update_medical_record(
+            record_id=record_id,
+            data=data,
+            role=role,
+            user_id=session.get("user_id"),
+        )
+
+        if isinstance(result, dict):
+            flash(
+                result.get("error")
+                or result.get("message")
+                or "Unable to update medical record.",
+                "danger",
+            )
+
+        elif result is True:
+            flash(
+                "Medical record updated successfully.",
+                "success",
+            )
+
+            return redirect(
+                url_for(
+                    "view_medical_record",
+                    record_id=record_id,
+                )
+            )
+
+        else:
+            flash(
+                "Medical record was not updated.",
+                "warning",
+            )
+
+        return redirect(
+            url_for(
+                "edit_medical_record",
+                record_id=record_id,
+            )
+        )
+
+    return render_template(
+        "edit_medical_record.html",
+        record=record,
+    )
+
+@app.route("/patients/<int:patient_id>/medical-history")
+@login_required
+def patient_medical_history(patient_id):
+    role = session.get("role")
+
+    if role not in ("Admin", "Doctor"):
+        abort(403)
+
+    connection = get_connection()
+
+    try:
+        patient = connection.execute(
+            """
+            SELECT id, name
+            FROM patients
+            WHERE id = ?
+            """,
+            (patient_id,),
+        ).fetchone()
+    finally:
+        connection.close()
+
+    if patient is None:
+        abort(404)
+
+    history = get_patient_medical_history(
+        patient_id=patient_id,
+        role=role,
+    )
+
+    if isinstance(history, dict):
+        abort(403)
+
+    return render_template(
+        "patient_medical_history.html",
+        patient=patient,
+        history=history,
     )
 
 if __name__ == "__main__":

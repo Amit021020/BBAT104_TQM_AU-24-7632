@@ -1,0 +1,155 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Edit Medical Record | MediCare HMS
+{% endblock %}
+
+{% block page_heading %}
+Edit Medical Record
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <div class="row justify-content-center">
+        <div class="col-lg-9 col-xl-8">
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-header bg-transparent py-3">
+
+                    <h4 class="fw-semibold mb-1">
+                        Edit Medical Record #{{ record.id }}
+                    </h4>
+
+                    <p class="text-muted mb-0">
+                        Update consultation information.
+                    </p>
+
+                </div>
+
+                <div class="card-body p-4">
+
+                    <div class="row g-3 mb-4">
+
+                        <div class="col-md-6">
+                            <label class="form-label">Patient</label>
+
+                            <input type="text"
+                                   class="form-control"
+                                   value="{{ record.patient_name }}"
+                                   disabled>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Doctor</label>
+
+                            <input type="text"
+                                   class="form-control"
+                                   value="{{ record.doctor_name }}"
+                                   disabled>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">
+                                Consultation Date
+                            </label>
+
+                            <input type="text"
+                                   class="form-control"
+                                   value="{{ record.record_date }}"
+                                   disabled>
+                        </div>
+
+                    </div>
+
+                    <form method="POST"
+                          action="{{ url_for(
+                              'edit_medical_record',
+                              record_id=record.id
+                          ) }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <div class="mb-3">
+
+                            <label for="diagnosis"
+                                   class="form-label">
+                                Diagnosis
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <textarea id="diagnosis"
+                                      name="diagnosis"
+                                      class="form-control"
+                                      rows="4"
+                                      maxlength="2000"
+                                      required>{{ record.diagnosis }}</textarea>
+
+                        </div>
+
+                        <div class="mb-3">
+
+                            <label for="prescription"
+                                   class="form-label">
+                                Prescription
+                            </label>
+
+                            <textarea id="prescription"
+                                      name="prescription"
+                                      class="form-control"
+                                      rows="4"
+                                      maxlength="5000">{{ record.prescription or '' }}</textarea>
+
+                        </div>
+
+                        <div class="mb-4">
+
+                            <label for="notes"
+                                   class="form-label">
+                                Additional Notes
+                            </label>
+
+                            <textarea id="notes"
+                                      name="notes"
+                                      class="form-control"
+                                      rows="4"
+                                      maxlength="5000">{{ record.notes or '' }}</textarea>
+
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+
+                            <a href="{{ url_for(
+                                'view_medical_record',
+                                record_id=record.id
+                            ) }}"
+                               class="btn btn-outline-secondary">
+                                Cancel
+                            </a>
+
+                            <button type="submit"
+                                    class="btn btn-primary">
+
+                                <i class="bi bi-save me-1"></i>
+                                Save Changes
+
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

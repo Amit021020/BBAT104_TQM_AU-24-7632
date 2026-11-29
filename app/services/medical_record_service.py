@@ -220,3 +220,80 @@ def get_medical_record_details(role="Admin", search=""):
 
     finally:
         connection.close()
+
+def get_medical_record_by_id(record_id, role="Admin"):
+    """
+    Retrieve one medical record with patient and doctor names.
+    """
+
+    if role not in ("Admin", "Doctor"):
+        return {
+            "success": False,
+            "message": "Permission denied.",
+        }
+
+    connection = get_connection()
+
+    try:
+        return connection.execute(
+            """
+            SELECT
+                mr.id,
+                mr.patient_id,
+                mr.doctor_id,
+                mr.diagnosis,
+                mr.prescription,
+                mr.notes,
+                mr.record_date,
+                p.name AS patient_name,
+                d.name AS doctor_name
+            FROM medical_records mr
+            JOIN patients p ON p.id = mr.patient_id
+            JOIN doctors d ON d.id = mr.doctor_id
+            WHERE mr.id = ?
+            """,
+            (record_id,),
+        ).fetchone()
+
+    finally:
+        connection.close()
+
+def get_patient_medical_history(patient_id, role="Admin"):
+    """
+    Retrieve a patient's medical records in reverse
+    chronological order.
+    """
+
+    if role not in ("Admin", "Doctor"):
+        return {
+            "success": False,
+            "message": "Permission denied.",
+        }
+
+    connection = get_connection()
+
+    try:
+        records = connection.execute(
+            """
+            SELECT
+                mr.id,
+                mr.patient_id,
+                mr.doctor_id,
+                mr.diagnosis,
+                mr.prescription,
+                mr.notes,
+                mr.record_date,
+                d.name AS doctor_name
+            FROM medical_records mr
+            INNER JOIN doctors d
+                ON mr.doctor_id = d.id
+            WHERE mr.patient_id = ?
+            ORDER BY mr.record_date DESC, mr.id DESC
+            """,
+            (patient_id,),
+        ).fetchall()
+
+        return records
+
+    finally:
+        connection.close()
