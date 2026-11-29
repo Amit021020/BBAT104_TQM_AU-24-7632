@@ -1,0 +1,554 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Invoice #{{ bill.id }} | MediCare HMS</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #f1f5f9;
+            font-family: Arial, sans-serif;
+            color: #1e293b;
+        }
+
+        .invoice-container {
+            max-width: 850px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 45px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .invoice-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 20px;
+            padding-bottom: 25px;
+            border-bottom: 3px solid #2563eb;
+        }
+
+        .hospital-name {
+            color: #2563eb;
+            font-size: 30px;
+            font-weight: bold;
+            margin: 0 0 8px;
+        }
+
+        .hospital-subtitle {
+            color: #64748b;
+            font-size: 14px;
+            margin: 0;
+        }
+
+        .invoice-title {
+            font-size: 28px;
+            margin: 0 0 8px;
+            letter-spacing: 2px;
+        }
+
+        .invoice-number {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .information-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin: 35px 0;
+        }
+
+        .information-card {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .section-title {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #64748b;
+            margin: 0 0 15px;
+        }
+
+        .information-card p {
+            margin: 8px 0;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status-paid {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-unknown {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 25px 0;
+        }
+
+        th {
+            background: #2563eb;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        td {
+            padding: 18px 15px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 14px;
+        }
+
+        .amount-column {
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .summary {
+            width: 100%;
+            max-width: 350px;
+            margin-left: auto;
+            margin-top: 30px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            padding: 12px 0;
+            font-size: 14px;
+        }
+
+        .summary-total {
+            border-top: 2px solid #2563eb;
+            font-size: 19px;
+            font-weight: bold;
+            color: #2563eb;
+        }
+
+        .paid-text {
+            color: #15803d;
+        }
+
+        .pending-text {
+            color: #b45309;
+        }
+
+        .payment-notice {
+            margin-top: 35px;
+            padding: 18px;
+            background: #f8fafc;
+            border-left: 4px solid #2563eb;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .invoice-footer {
+            margin-top: 50px;
+            padding-top: 25px;
+            border-top: 1px solid #e2e8f0;
+            text-align: center;
+            color: #64748b;
+            font-size: 12px;
+            line-height: 1.8;
+        }
+
+        .actions {
+            max-width: 850px;
+            margin: 25px auto;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .button {
+            display: inline-block;
+            padding: 12px 24px;
+            border-radius: 6px;
+            border: none;
+            text-decoration: none;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .button-primary {
+            background: #2563eb;
+            color: white;
+        }
+
+        .button-secondary {
+            background: #ffffff;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+        }
+
+        @media (max-width: 600px) {
+
+            body {
+                padding: 12px;
+            }
+
+            .invoice-container {
+                padding: 20px;
+            }
+
+            .information-section {
+                grid-template-columns: 1fr;
+            }
+
+            th, td {
+                padding: 10px;
+            }
+
+        }
+
+        @page {
+            size: A4;
+            margin: 15mm;
+        }
+
+        @media print {
+
+            body {
+                background: white;
+                padding: 0;
+                margin: 0;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .invoice-container {
+                max-width: 100%;
+                padding: 0;
+                border-radius: 0;
+                box-shadow: none;
+            }
+
+            .actions {
+                display: none !important;
+            }
+
+            .information-card,
+            .summary,
+            .payment-notice {
+                break-inside: avoid;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <main class="invoice-container">
+
+        <!-- Hospital Header -->
+        <header class="invoice-header">
+
+            <div>
+
+                <h1 class="hospital-name">
+                    + MediCare HMS
+                </h1>
+
+                <p class="hospital-subtitle">
+                    Hospital Management System
+                </p>
+
+                <p class="hospital-subtitle">
+                    Patient Billing Department
+                </p>
+
+            </div>
+
+            <div>
+
+                <h2 class="invoice-title">
+                    INVOICE
+                </h2>
+
+                <span class="invoice-number">
+                    INV-{{ "%06d"|format(bill.id) }}
+                </span>
+
+            </div>
+
+        </header>
+
+        <!-- Patient and Invoice Information -->
+        <section class="information-section">
+
+            <div class="information-card">
+
+                <h3 class="section-title">
+                    Billed To
+                </h3>
+
+                <p>
+                    <strong>Patient:</strong>
+                    {{ bill.patient_name }}
+                </p>
+
+                <p>
+                    <strong>Patient Code:</strong>
+                    {{ bill.patient_code }}
+                </p>
+
+                <p>
+                    <strong>Patient ID:</strong>
+                    {{ bill.patient_id }}
+                </p>
+
+            </div>
+
+            <div class="information-card">
+
+                <h3 class="section-title">
+                    Invoice Details
+                </h3>
+
+                <p>
+                    <strong>Bill ID:</strong>
+                    #{{ bill.id }}
+                </p>
+
+                <p>
+                    <strong>Bill Date:</strong>
+                    {{ bill.bill_date }}
+                </p>
+
+                <p>
+
+                    <strong>Status:</strong>
+
+                    {% if bill.payment_status == 'Paid' %}
+
+                    <span class="status status-paid">
+                        PAID
+                    </span>
+
+                    {% elif bill.payment_status == 'Pending' %}
+
+                    <span class="status status-pending">
+                        PENDING
+                    </span>
+
+                    {% else %}
+
+                    <span class="status status-unknown">
+                        {{ bill.payment_status }}
+                    </span>
+
+                    {% endif %}
+
+                </p>
+
+            </div>
+
+        </section>
+
+        <!-- Billing Table -->
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th scope="col">S.No.</th>
+                    <th scope="col">Description</th>
+                    <th scope="col" class="amount-column">
+                        Amount
+                    </th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                <tr>
+
+                    <td>1</td>
+
+                    <td>Hospital Service Charges</td>
+
+                    <td class="amount-column">
+                        ₹{{ "{:,.2f}".format(bill.amount) }}
+                    </td>
+
+                </tr>
+
+            </tbody>
+
+        </table>
+
+        <!-- Payment Summary -->
+        <section class="summary">
+
+            <div class="summary-row">
+
+                <span>Total Bill Amount</span>
+
+                <strong>
+                    ₹{{ "{:,.2f}".format(bill.amount) }}
+                </strong>
+
+            </div>
+
+            {% if bill.payment_status in ('Paid', 'Pending') %}
+
+            <div class="summary-row">
+
+                <span>Amount Paid</span>
+
+                <strong class="paid-text">
+
+                    ₹{{ "{:,.2f}".format(
+                        bill.amount
+                        if bill.payment_status == 'Paid'
+                        else 0
+                    ) }}
+
+                </strong>
+
+            </div>
+
+            <div class="summary-row summary-total">
+
+                <span>Balance Due</span>
+
+                <span>
+
+                    ₹{{ "{:,.2f}".format(
+                        bill.amount
+                        if bill.payment_status == 'Pending'
+                        else 0
+                    ) }}
+
+                </span>
+
+            </div>
+
+            {% else %}
+
+            <p>Payment summary unavailable.</p>
+
+            {% endif %}
+
+        </section>
+
+        <!-- Payment Notice -->
+        <section class="payment-notice">
+
+            {% if bill.payment_status == 'Paid' %}
+
+                <strong>Payment Status: Paid</strong>
+
+                <br>
+
+                This bill is recorded as fully paid.
+                Thank you for your payment.
+
+            {% elif bill.payment_status == 'Pending' %}
+
+                <strong>Payment Pending</strong>
+
+                <br>
+
+                Please contact the billing department
+                to complete your outstanding payment.
+
+            {% else %}
+
+                <strong>Payment Status Unavailable</strong>
+
+                <br>
+
+                Please contact the billing department
+                for verification.
+
+            {% endif %}
+
+        </section>
+
+        <!-- Invoice Footer -->
+        <footer class="invoice-footer">
+
+            <strong>Thank you for choosing MediCare HMS.</strong>
+
+            <br>
+
+            This is a system-generated billing document.
+
+            <br>
+
+            Academic Demonstration — Hospital Management System
+
+        </footer>
+
+    </main>
+
+    <!-- Screen-only Actions -->
+    <div class="actions">
+
+        <a href="{{ url_for('view_bill', bill_id=bill.id) }}"
+           class="button button-secondary">
+
+            Back to Bill
+
+        </a>
+
+        <button type="button"
+                onclick="window.print()"
+                class="button button-primary">
+
+            Print / Save as PDF
+
+        </button>
+
+    </div>
+
+</body>
+
+</html>

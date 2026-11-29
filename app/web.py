@@ -1425,5 +1425,30 @@ def pay_bill(bill_id):
         url_for("view_bill", bill_id=bill_id)
     )
 
+@app.route("/bills/<int:bill_id>/invoice")
+@login_required
+def print_invoice(bill_id):
+
+    role = session.get("role")
+
+    if role not in ("Admin", "Staff"):
+        abort(403)
+
+    bill = get_bill_by_id(
+        bill_id=bill_id,
+        role=role,
+    )
+
+    if isinstance(bill, dict):
+        abort(403)
+
+    if bill is None:
+        abort(404)
+
+    return render_template(
+        "invoice.html",
+        bill=bill,
+    )
+
 if __name__ == "__main__":
     app.run(debug=True, host="127.0.0.1")

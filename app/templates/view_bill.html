@@ -25,13 +25,32 @@
 
         </div>
 
-        <a href="{{ url_for('bills') }}"
-           class="btn btn-outline-secondary">
+        
+        <div class="d-flex flex-wrap gap-2">
 
-            <i class="bi bi-arrow-left me-1"></i>
-            Back to Billing
+            <a href="{{ url_for('bills') }}"
+            class="btn btn-outline-secondary">
 
-        </a>
+                <i class="bi bi-arrow-left me-1"></i>
+                Back to Billing
+
+            </a>
+
+            <a href="{{ url_for(
+                'print_invoice',
+                bill_id=bill.id
+            ) }}"
+            class="btn btn-primary"
+            target="_blank"
+            rel="noopener noreferrer">
+
+                <i class="bi bi-printer me-1"></i>
+                Print Invoice
+
+            </a>
+
+        </div>
+
 
     </div>
 
