@@ -1,6 +1,7 @@
 import os
 from functools import wraps
 from app.services.appointment_service import get_all_appointments
+from app.services.validation_service import validate_bill
 from flask import (
     Flask,
     render_template,
@@ -24,6 +25,7 @@ from app.services.medical_record_service import (
 from app.services.medical_record_service import (
     create_medical_record,
 )
+from decimal import Decimal, InvalidOperation
 from app.services.dashboard_service import get_dashboard_statistics
 from app.services.appointment_service import change_appointment_status
 from datetime import date
@@ -56,6 +58,7 @@ from app.services.doctor_schedule_service import (
     save_doctor_schedule,
     get_available_slots,
 )
+from app.services.bill_service import create_bill
 from dotenv import load_dotenv
 from app.services.appointment_service import get_appointment_details
 load_dotenv()
@@ -1201,6 +1204,121 @@ def bills():
         stats=stats,
         search=search,
         selected_status=status,
+    )
+
+@app.route("/bills/create", methods=["GET", "POST"])
+@login_required
+def generate_bill():
+
+    role = session.get("role")
+
+    if role not in ("Admin", "Staff"):
+        abort(403)
+
+    patients = get_all_patients(role=role)
+
+    if isinstance(patients, dict):
+        abort(403)
+
+    form_data = {
+        "patient_id": "",
+        "amount": "",
+        "payment_status": "Pending",
+        "bill_date": date.today().isoformat(),
+    }
+
+    if request.method == "POST":
+
+        form_data = {
+            "patient_id": request.form.get(
+                "patient_id", ""
+            ).strip(),
+
+            "amount": request.form.get(
+                "amount", ""
+            ).strip(),
+
+            "payment_status": request.form.get(
+                "payment_status", ""
+            ).strip(),
+
+            "bill_date": request.form.get(
+                "bill_date", ""
+            ).strip(),
+        }
+
+        errors = validate_bill(form_data)
+
+        if not errors:
+
+            patient_id = int(form_data["patient_id"])
+
+            valid_patient_ids = {
+                patient["id"]
+                for patient in patients
+            }
+
+            if patient_id not in valid_patient_ids:
+                errors.append(
+                    "Selected patient does not exist."
+                )
+
+        if errors:
+
+            for error in errors:
+                flash(error, "danger")
+
+        else:
+
+            data = {
+                "patient_id": patient_id,
+
+                "amount": float(
+                    Decimal(form_data["amount"])
+                ),
+
+                "payment_status": form_data[
+                    "payment_status"
+                ],
+
+                "bill_date": form_data["bill_date"],
+            }
+
+            result = create_bill(
+                data=data,
+                role=role,
+                user_id=session.get("user_id"),
+            )
+
+            if isinstance(result, dict):
+
+                flash(
+                    result.get("message")
+                    or "Unable to generate bill.",
+                    "danger",
+                )
+
+            elif type(result) is int and result > 0:
+
+                flash(
+                    f"Bill #{result} generated successfully.",
+                    "success",
+                )
+
+                return redirect(url_for("bills"))
+
+            else:
+
+                flash(
+                    "Bill generation failed.",
+                    "danger",
+                )
+
+    return render_template(
+        "generate_bill.html",
+        patients=patients,
+        form_data=form_data,
+        today=date.today().isoformat(),
     )
 
 if __name__ == "__main__":

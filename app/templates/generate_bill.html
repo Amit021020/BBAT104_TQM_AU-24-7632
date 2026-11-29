@@ -1,0 +1,332 @@
+
+{% extends "base.html" %}
+
+{% block title %}Generate Bill | MediCare HMS{% endblock %}
+
+{% block page_heading %}Generate Patient Bill{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-3 mb-4">
+
+        <div>
+
+            <h2 class="fw-bold mb-1">
+                Generate Patient Bill
+            </h2>
+
+            <p class="text-muted mb-0">
+                Create a new billing record for a patient.
+            </p>
+
+        </div>
+
+        <a href="{{ url_for('bills') }}"
+           class="btn btn-outline-secondary">
+
+            <i class="bi bi-arrow-left me-1"></i>
+            Back to Billing
+
+        </a>
+
+    </div>
+
+    <div class="row g-4">
+
+        <!-- Billing Form -->
+        <div class="col-lg-8">
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-header bg-transparent py-3">
+
+                    <h5 class="mb-0">
+
+                        <i class="bi bi-receipt me-2"></i>
+                        Billing Information
+
+                    </h5>
+
+                </div>
+
+                <div class="card-body p-4">
+
+                    <form method="POST"
+                          action="{{ url_for('generate_bill') }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <!-- Patient Selection -->
+                        <div class="mb-4">
+
+                            <label for="patient_id"
+                                   class="form-label fw-semibold">
+
+                                Select Patient
+                                <span class="text-danger">*</span>
+
+                            </label>
+
+                            <select id="patient_id"
+                                    name="patient_id"
+                                    class="form-select"
+                                    required>
+
+                                <option value="">
+                                    Choose a patient
+                                </option>
+
+                                {% for patient in patients %}
+
+                                <option value="{{ patient.id }}"
+                                    {% if form_data.patient_id|string == patient.id|string %}
+                                        selected
+                                    {% endif %}>
+
+                                    {{ patient.name }}
+                                    ({{ patient.patient_code }})
+
+                                </option>
+
+                                {% endfor %}
+
+                            </select>
+
+                        </div>
+
+                        <div class="row g-3 mb-4">
+
+                            <!-- Bill Amount -->
+                            <div class="col-md-6">
+
+                                <label for="amount"
+                                       class="form-label fw-semibold">
+
+                                    Bill Amount
+                                    <span class="text-danger">*</span>
+
+                                </label>
+
+                                <div class="input-group">
+
+                                    <span class="input-group-text">
+                                        ₹
+                                    </span>
+
+                                    <input type="number"
+                                           id="amount"
+                                           name="amount"
+                                           class="form-control"
+                                           placeholder="0.00"
+                                           min="0"
+                                           max="999999999.99"
+                                           step="0.01"
+                                           value="{{ form_data.amount }}"
+                                           required>
+
+                                </div>
+
+                            </div>
+
+                            <!-- Bill Date -->
+                            <div class="col-md-6">
+
+                                <label for="bill_date"
+                                       class="form-label fw-semibold">
+
+                                    Bill Date
+                                    <span class="text-danger">*</span>
+
+                                </label>
+
+                                <input type="date"
+                                       id="bill_date"
+                                       name="bill_date"
+                                       class="form-control"
+                                       value="{{ form_data.bill_date }}"
+                                       max="{{ today }}"
+                                       required>
+
+                            </div>
+
+                        </div>
+
+                        <!-- Payment Status -->
+                        <div class="mb-4">
+
+                            <label for="payment_status"
+                                   class="form-label fw-semibold">
+
+                                Payment Status
+                                <span class="text-danger">*</span>
+
+                            </label>
+
+                            <select id="payment_status"
+                                    name="payment_status"
+                                    class="form-select"
+                                    required>
+
+                                <option value="Pending"
+                                    {% if form_data.payment_status == 'Pending' %}
+                                        selected
+                                    {% endif %}>
+
+                                    Pending
+
+                                </option>
+
+                                <option value="Paid"
+                                    {% if form_data.payment_status == 'Paid' %}
+                                        selected
+                                    {% endif %}>
+
+                                    Paid
+
+                                </option>
+
+                            </select>
+
+                            <div class="form-text">
+                                Select Paid only if the payment
+                                has already been received.
+                            </div>
+
+                        </div>
+
+                        <hr class="my-4">
+
+                        <!-- Form Actions -->
+                        <div class="d-flex flex-wrap gap-2">
+
+                            <button type="submit"
+                                    class="btn btn-primary px-4"
+                                    {% if not patients %}disabled{% endif %}>
+
+                                <i class="bi bi-check-circle me-1"></i>
+                                Generate Bill
+
+                            </button>
+
+                            <a href="{{ url_for('bills') }}"
+                               class="btn btn-outline-secondary px-4">
+
+                                Cancel
+
+                            </a>
+
+                        </div>
+
+                        {% if not patients %}
+
+                        <div class="alert alert-warning mt-3 mb-0">
+                            Register a patient before generating a bill.
+                        </div>
+
+                        {% endif %}
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Billing Guidelines -->
+        <div class="col-lg-4">
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-header bg-transparent py-3">
+
+                    <h5 class="mb-0">
+
+                        <i class="bi bi-info-circle me-2"></i>
+                        Billing Guidelines
+
+                    </h5>
+
+                </div>
+
+                <div class="card-body p-4">
+
+                    <div class="mb-4">
+
+                        <h6 class="fw-semibold">
+                            <i class="bi bi-person-check
+                                      text-primary me-2"></i>
+                            Patient Verification
+                        </h6>
+
+                        <p class="text-muted small mb-0">
+                            Select the correct registered patient
+                            before generating a bill.
+                        </p>
+
+                    </div>
+
+                    <div class="mb-4">
+
+                        <h6 class="fw-semibold">
+                            <i class="bi bi-currency-rupee
+                                      text-success me-2"></i>
+                            Valid Amount
+                        </h6>
+
+                        <p class="text-muted small mb-0">
+                            Bill amounts cannot be negative
+                            and must have no more than two
+                            decimal places.
+                        </p>
+
+                    </div>
+
+                    <div class="mb-4">
+
+                        <h6 class="fw-semibold">
+                            <i class="bi bi-shield-check
+                                      text-primary me-2"></i>
+                            Reliable Operations
+                        </h6>
+
+                        <p class="text-muted small mb-0">
+                            Bill creation uses the system's
+                            reliability service for validation,
+                            backups, audit logging and error recovery.
+                        </p>
+
+                    </div>
+
+                    <div>
+
+                        <h6 class="fw-semibold">
+                            <i class="bi bi-clock-history
+                                      text-warning me-2"></i>
+                            Payment Status
+                        </h6>
+
+                        <p class="text-muted small mb-0">
+                            Unpaid bills should remain Pending
+                            until payment is received.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
