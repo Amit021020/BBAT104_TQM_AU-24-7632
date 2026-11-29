@@ -278,3 +278,70 @@ def get_billing_statistics(role="Admin"):
 
     finally:
         connection.close()
+
+def get_bill_by_id(bill_id, role="Admin"):
+    """Retrieve a bill with its associated patient details."""
+
+    if role not in ("Admin", "Staff"):
+        return {
+            "success": False,
+            "message": "Permission denied.",
+        }
+
+    connection = get_connection()
+
+    try:
+        return connection.execute(
+            """
+            SELECT
+                b.id,
+                b.patient_id,
+                b.amount,
+                b.payment_status,
+                b.bill_date,
+                p.name AS patient_name,
+                p.patient_code
+            FROM bills b
+            INNER JOIN patients p
+                ON b.patient_id = p.id
+            WHERE b.id = ?
+            """,
+            (bill_id,),
+        ).fetchone()
+
+    finally:
+        connection.close()
+
+
+def mark_bill_as_paid(bill_id, role="Admin", user_id=None):
+    """Mark a pending bill as paid using reliable operations."""
+
+    def operation(connection):
+
+        cursor = connection.execute(
+            """
+            UPDATE bills
+            SET payment_status = 'Paid'
+            WHERE id = ?
+            AND payment_status = 'Pending'
+            """,
+            (bill_id,),
+        )
+
+        return cursor.rowcount > 0
+
+    result = execute_reliable_operation(
+        operation=operation,
+        role=role,
+        permission="update_bills",
+        module="bill",
+        operation_name="update",
+        record_id=bill_id,
+        user_id=user_id,
+        data=None,
+    )
+
+    if not result["success"]:
+        return result
+
+    return result["result"]

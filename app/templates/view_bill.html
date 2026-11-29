@@ -1,0 +1,362 @@
+
+{% extends "base.html" %}
+
+{% block title %}Bill Details | MediCare HMS{% endblock %}
+
+{% block page_heading %}Bill Details{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-3 mb-4">
+
+        <div>
+
+            <h2 class="fw-bold mb-1">
+                Bill #{{ bill.id }}
+            </h2>
+
+            <p class="text-muted mb-0">
+                View billing information and manage payment status.
+            </p>
+
+        </div>
+
+        <a href="{{ url_for('bills') }}"
+           class="btn btn-outline-secondary">
+
+            <i class="bi bi-arrow-left me-1"></i>
+            Back to Billing
+
+        </a>
+
+    </div>
+
+    <div class="row g-4">
+
+        <!-- Billing Details -->
+        <div class="col-lg-8">
+
+            <div class="card border-0 shadow-sm mb-4">
+
+                <div class="card-header bg-transparent py-3">
+
+                    <h5 class="mb-0">
+
+                        <i class="bi bi-receipt me-2"></i>
+                        Billing Information
+
+                    </h5>
+
+                </div>
+
+                <div class="card-body p-4">
+
+                    <div class="row g-4">
+
+                        <div class="col-md-6">
+
+                            <label class="text-muted small">
+                                Bill ID
+                            </label>
+
+                            <p class="fw-semibold mb-0">
+                                #{{ bill.id }}
+                            </p>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <label class="text-muted small">
+                                Bill Date
+                            </label>
+
+                            <p class="fw-semibold mb-0">
+                                {{ bill.bill_date }}
+                            </p>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <label class="text-muted small">
+                                Patient Name
+                            </label>
+
+                            <p class="fw-semibold mb-0">
+                                {{ bill.patient_name }}
+                            </p>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <label class="text-muted small">
+                                Patient Code
+                            </label>
+
+                            <p class="fw-semibold mb-0">
+                                {{ bill.patient_code }}
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="d-flex justify-content-between
+                                align-items-center flex-wrap gap-3">
+
+                        <div>
+
+                            <p class="text-muted mb-1">
+                                Total Bill Amount
+                            </p>
+
+                            <h2 class="fw-bold text-primary mb-0">
+
+                                ₹{{ "{:,.2f}".format(bill.amount) }}
+
+                            </h2>
+
+                        </div>
+
+                        <div>
+
+                            {% if bill.payment_status == 'Paid' %}
+
+                            <span class="badge bg-success fs-6 p-2">
+
+                                <i class="bi bi-check-circle me-1"></i>
+                                Paid
+
+                            </span>
+
+                            {% elif bill.payment_status == 'Pending' %}
+
+                            <span class="badge bg-warning text-dark fs-6 p-2">
+
+                                <i class="bi bi-clock me-1"></i>
+                                Pending
+
+                            </span>
+
+                            {% else %}
+
+                            <span class="badge bg-secondary fs-6 p-2">
+                                {{ bill.payment_status }}
+                            </span>
+
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Payment Management -->
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-header bg-transparent py-3">
+
+                    <h5 class="mb-0">
+
+                        <i class="bi bi-wallet2 me-2"></i>
+                        Payment Management
+
+                    </h5>
+
+                </div>
+
+                <div class="card-body p-4">
+
+                    {% if bill.payment_status == 'Pending' %}
+
+                    <div class="alert alert-warning">
+
+                        <i class="bi bi-exclamation-circle me-2"></i>
+
+                        This bill has an outstanding payment.
+
+                    </div>
+
+                    <p class="text-muted">
+
+                        Mark this bill as paid only after receiving
+                        the complete payment from the patient.
+
+                    </p>
+
+                    <form method="POST"
+                          action="{{ url_for(
+                              'pay_bill',
+                              bill_id=bill.id
+                          ) }}"
+                          onsubmit="return confirm(
+                              'Confirm that the complete payment has been received?'
+                          );">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <button type="submit"
+                                class="btn btn-success">
+
+                            <i class="bi bi-check-circle me-1"></i>
+                            Mark as Paid
+
+                        </button>
+
+                    </form>
+
+                    {% elif bill.payment_status == 'Paid' %}
+
+                    <div class="alert alert-success mb-0">
+
+                        <i class="bi bi-check-circle-fill me-2"></i>
+
+                        This bill is marked as fully paid.
+                        No outstanding payment remains.
+
+                    </div>
+
+                    {% else %}
+
+                    <div class="alert alert-danger mb-0">
+
+                        This bill has an unsupported payment status.
+                        Contact the administrator.
+
+                    </div>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Payment Summary -->
+        <div class="col-lg-4">
+
+            <div class="card border-0 shadow-sm mb-4">
+
+                <div class="card-header bg-transparent py-3">
+
+                    <h5 class="mb-0">
+                        Payment Summary
+                    </h5>
+
+                </div>
+
+                <div class="card-body p-4">
+
+                    <div class="d-flex justify-content-between mb-3">
+
+                        <span class="text-muted">
+                            Total Amount
+                        </span>
+
+                        <span class="fw-semibold">
+
+                            ₹{{ "{:,.2f}".format(bill.amount) }}
+
+                        </span>
+
+                    </div>
+
+                    {% if bill.payment_status in ('Paid', 'Pending') %}
+
+                    <div class="d-flex justify-content-between mb-3">
+
+                        <span class="text-muted">
+                            Amount Paid
+                        </span>
+
+                        <span class="fw-semibold text-success">
+
+                            ₹{{ "{:,.2f}".format(
+                                bill.amount
+                                if bill.payment_status == 'Paid'
+                                else 0
+                            ) }}
+
+                        </span>
+
+                    </div>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between">
+
+                        <span class="fw-semibold">
+                            Outstanding
+                        </span>
+
+                        <span class="fw-bold text-warning">
+
+                            ₹{{ "{:,.2f}".format(
+                                bill.amount
+                                if bill.payment_status == 'Pending'
+                                else 0
+                            ) }}
+
+                        </span>
+
+                    </div>
+
+                    {% else %}
+
+                    <p class="text-danger mb-0">
+                        Payment summary unavailable.
+                    </p>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            <!-- Reliability Information -->
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-body p-4">
+
+                    <h6 class="fw-semibold">
+
+                        <i class="bi bi-shield-check
+                                  text-success me-2"></i>
+
+                        Reliable Payment Management
+
+                    </h6>
+
+                    <p class="text-muted small mb-0">
+
+                        Payment status updates use the system's
+                        permission checks, automatic backup,
+                        audit logging and error recovery services.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

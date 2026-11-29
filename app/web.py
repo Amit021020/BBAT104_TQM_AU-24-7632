@@ -37,7 +37,10 @@ from app.services.doctor_service import get_all_doctors
 from app.services.appointment_service import create_appointment
 from app.services.doctor_schedule_service import get_available_slots
 from flask_wtf.csrf import CSRFProtect
-
+from app.services.bill_service import (
+    get_bill_by_id,
+    mark_bill_as_paid,
+)
 from app.database.db import initialize_database, get_connection
 from app.services.user_service import authenticate_user
 from app.services.patient_service import (
@@ -1319,6 +1322,107 @@ def generate_bill():
         patients=patients,
         form_data=form_data,
         today=date.today().isoformat(),
+    )
+
+@app.route("/bills/<int:bill_id>")
+@login_required
+def view_bill(bill_id):
+
+    role = session.get("role")
+
+    if role not in ("Admin", "Staff"):
+        abort(403)
+
+    bill = get_bill_by_id(
+        bill_id=bill_id,
+        role=role,
+    )
+
+    if isinstance(bill, dict):
+        abort(403)
+
+    if bill is None:
+        abort(404)
+
+    return render_template(
+        "view_bill.html",
+        bill=bill,
+    )
+
+
+@app.route("/bills/<int:bill_id>/pay", methods=["POST"])
+@login_required
+def pay_bill(bill_id):
+
+    role = session.get("role")
+
+    if role not in ("Admin", "Staff"):
+        abort(403)
+
+    bill = get_bill_by_id(
+        bill_id=bill_id,
+        role=role,
+    )
+
+    if isinstance(bill, dict):
+        abort(403)
+
+    if bill is None:
+        abort(404)
+
+    if bill["payment_status"] == "Paid":
+
+        flash(
+            "This bill has already been marked as paid.",
+            "warning",
+        )
+
+        return redirect(
+            url_for("view_bill", bill_id=bill_id)
+        )
+
+    if bill["payment_status"] != "Pending":
+
+        flash(
+            "Invalid payment status transition.",
+            "danger",
+        )
+
+        return redirect(
+            url_for("view_bill", bill_id=bill_id)
+        )
+
+    result = mark_bill_as_paid(
+        bill_id=bill_id,
+        role=role,
+        user_id=session.get("user_id"),
+    )
+
+    if isinstance(result, dict):
+
+        flash(
+            result.get("message")
+            or "Unable to update payment status.",
+            "danger",
+        )
+
+    elif result is True:
+
+        flash(
+            f"Bill #{bill_id} marked as paid successfully.",
+            "success",
+        )
+
+    else:
+
+        flash(
+            "Payment status was not updated. "
+            "The bill may have already been paid.",
+            "warning",
+        )
+
+    return redirect(
+        url_for("view_bill", bill_id=bill_id)
     )
 
 if __name__ == "__main__":

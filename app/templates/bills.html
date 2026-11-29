@@ -302,6 +302,7 @@
                             <th scope="col">Amount</th>
                             <th scope="col">Payment Status</th>
                             <th scope="col">Bill Date</th>
+                            <th scope="col">Actions</th>
                         </tr>
 
                     </thead>
@@ -364,6 +365,22 @@
 
                                 {{ bill.bill_date }}
                             </td>
+                            
+                            <td>
+
+                                <a href="{{ url_for(
+                                    'view_bill',
+                                    bill_id=bill.id
+                                ) }}"
+                                class="btn btn-sm btn-outline-primary">
+
+                                    <i class="bi bi-eye me-1"></i>
+                                    View
+
+                                </a>
+
+                            </td>
+
 
                         </tr>
 
@@ -371,7 +388,7 @@
 
                         <tr>
 
-                            <td colspan="5"
+                            <td colspan="6"
                                 class="text-center text-muted py-5">
 
                                 <i class="bi bi-receipt
