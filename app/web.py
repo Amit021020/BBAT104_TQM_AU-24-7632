@@ -11,6 +11,10 @@ from flask import (
     flash,
     abort,
 )
+from app.services.bill_service import (
+    get_bill_details,
+    get_billing_statistics,
+)
 from app.services.medical_record_service import (
     get_medical_record_details,
     get_medical_record_by_id,
@@ -1159,6 +1163,44 @@ def patient_medical_history(patient_id):
         "patient_medical_history.html",
         patient=patient,
         history=history,
+    )
+
+@app.route("/bills")
+@login_required
+def bills():
+    role = session.get("role")
+
+    if role not in ("Admin", "Staff"):
+        abort(403)
+
+    search = request.args.get("search", "").strip()
+    status = request.args.get("status", "").strip()
+
+    allowed_statuses = {"", "Pending", "Paid"}
+
+    if status not in allowed_statuses:
+        abort(400)
+
+    bill_records = get_bill_details(
+        role=role,
+        search=search,
+        status=status,
+    )
+
+    stats = get_billing_statistics(role=role)
+
+    if isinstance(bill_records, dict):
+        abort(403)
+
+    if stats.get("success") is False:
+        abort(403)
+
+    return render_template(
+        "bills.html",
+        bills=bill_records,
+        stats=stats,
+        search=search,
+        selected_status=status,
     )
 
 if __name__ == "__main__":

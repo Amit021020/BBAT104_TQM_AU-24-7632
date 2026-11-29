@@ -150,3 +150,131 @@ def delete_bill(
         return result
 
     return result["result"]
+
+def get_bill_details(role="Admin", search="", status=""):
+    """
+    Retrieve billing records with patient details.
+    Supports searching and payment status filtering.
+    """
+
+    if role not in ("Admin", "Staff"):
+        return {
+            "success": False,
+            "message": "Permission denied.",
+        }
+
+    connection = get_connection()
+
+    try:
+        query = """
+            SELECT
+                b.id,
+                b.patient_id,
+                b.amount,
+                b.payment_status,
+                b.bill_date,
+                p.name AS patient_name,
+                p.patient_code
+            FROM bills b
+            INNER JOIN patients p
+                ON b.patient_id = p.id
+            WHERE 1 = 1
+        """
+
+        parameters = []
+
+        if search:
+            query += """
+                AND (
+                    p.name LIKE ?
+                    OR p.patient_code LIKE ?
+                    OR CAST(b.id AS TEXT) LIKE ?
+                )
+            """
+
+            search_value = f"%{search}%"
+
+            parameters.extend([search_value] * 3)
+
+        if status:
+            query += " AND b.payment_status = ?"
+            parameters.append(status)
+
+        query += """
+            ORDER BY b.bill_date DESC, b.id DESC
+        """
+
+        return connection.execute(
+            query,
+            parameters,
+        ).fetchall()
+
+    finally:
+        connection.close()
+
+
+def get_billing_statistics(role="Admin"):
+    """Return overall hospital billing statistics."""
+
+    if role not in ("Admin", "Staff"):
+        return {
+            "success": False,
+            "message": "Permission denied.",
+        }
+
+    connection = get_connection()
+
+    try:
+        row = connection.execute(
+            """
+            SELECT
+                COUNT(*) AS total_bills,
+
+                COALESCE(SUM(amount), 0)
+                    AS total_billed,
+
+                COALESCE(SUM(
+                    CASE
+                        WHEN payment_status = 'Paid'
+                        THEN amount
+                        ELSE 0
+                    END
+                ), 0) AS total_revenue,
+
+                COALESCE(SUM(
+                    CASE
+                        WHEN payment_status = 'Pending'
+                        THEN amount
+                        ELSE 0
+                    END
+                ), 0) AS pending_amount,
+
+                COUNT(
+                    CASE
+                        WHEN payment_status = 'Paid'
+                        THEN 1
+                    END
+                ) AS paid_bills,
+
+                COUNT(
+                    CASE
+                        WHEN payment_status = 'Pending'
+                        THEN 1
+                    END
+                ) AS pending_bills
+
+            FROM bills
+            """
+        ).fetchone()
+
+        return {
+            "total_bills": row["total_bills"],
+            "total_billed": round(row["total_billed"], 2),
+            "total_revenue": round(row["total_revenue"], 2),
+            "pending_amount": round(row["pending_amount"], 2),
+            "paid_bills": row["paid_bills"],
+            "pending_bills": row["pending_bills"],
+        }
+
+    finally:
+        connection.close()

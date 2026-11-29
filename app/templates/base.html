@@ -90,10 +90,23 @@
             {% endif %}
 
 
-            <span class="nav-link-custom nav-disabled">
+            
+            {% if session.get('role') in ('Admin', 'Staff') %}
+
+            <a href="{{ url_for('bills') }}"
+            class="nav-link-custom
+                    {% if request.endpoint == 'bills' %}
+                        active
+                    {% endif %}">
+
                 <i class="bi bi-receipt"></i>
-                Billing
-            </span>
+
+                <span>Billing</span>
+
+            </a>
+
+            {% endif %}
+
 
         </nav>
 

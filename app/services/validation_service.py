@@ -1,5 +1,6 @@
 import re
-
+from decimal import Decimal, InvalidOperation
+from datetime import date
 
 def validate_required(data, fields):
     errors = []
@@ -112,7 +113,10 @@ def validate_medical_record(data):
     return errors
 
 
+
 def validate_bill(data):
+    """Validate patient billing information."""
+
     errors = []
 
     errors.extend(
@@ -122,15 +126,63 @@ def validate_bill(data):
         )
     )
 
-    if "amount" in data:
+    # Validate patient ID
+    if "patient_id" in data:
         try:
-            amount = float(data["amount"])
+            patient_id = int(str(data["patient_id"]))
 
-            if amount < 0:
-                errors.append("Bill amount cannot be negative.")
+            if patient_id <= 0:
+                errors.append("Invalid patient ID.")
 
         except (TypeError, ValueError):
+            errors.append("Patient ID must be a valid integer.")
+
+    # Validate amount
+    if "amount" in data:
+        try:
+            amount = Decimal(str(data["amount"]))
+
+            if not amount.is_finite():
+                errors.append("Bill amount must be a finite number.")
+
+            elif amount < 0:
+                errors.append("Bill amount cannot be negative.")
+
+            elif amount > Decimal("999999999.99"):
+                errors.append("Bill amount exceeds the allowed limit.")
+
+            elif amount != amount.quantize(Decimal("0.01")):
+                errors.append(
+                    "Bill amount cannot have more than two decimal places."
+                )
+
+        except (InvalidOperation, TypeError, ValueError):
             errors.append("Bill amount must be a valid number.")
+
+    # Validate payment status
+    allowed_statuses = {"Pending", "Paid"}
+
+    payment_status = data.get("payment_status", "Pending")
+
+    if payment_status not in allowed_statuses:
+        errors.append("Invalid payment status.")
+
+    # Validate bill date
+    if data.get("bill_date"):
+        try:
+            bill_date = date.fromisoformat(
+                str(data["bill_date"])
+            )
+
+            if bill_date > date.today():
+                errors.append(
+                    "Bill date cannot be in the future."
+                )
+
+        except (TypeError, ValueError):
+            errors.append(
+                "Bill date must be a valid date."
+            )
 
     return errors
 
