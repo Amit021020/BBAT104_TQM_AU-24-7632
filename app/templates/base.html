@@ -107,6 +107,27 @@
 
             {% endif %}
 
+            {% if session.get('role') == 'Admin' %}
+
+            <a href="{{ url_for('reliability_dashboard') }}"
+            class="nav-link-custom
+            {% if request.endpoint in (
+                'reliability_dashboard',
+                'manage_backups',
+                'audit_logs'
+            ) %}
+                active
+            {% endif %}">
+
+                <i class="bi bi-shield-check"></i>
+
+                <span>System Reliability</span>
+
+            </a>
+
+            {% endif %}
+
+
 
         </nav>
 

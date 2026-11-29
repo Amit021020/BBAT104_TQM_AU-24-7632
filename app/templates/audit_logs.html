@@ -1,0 +1,259 @@
+
+{% extends "base.html" %}
+
+{% block title %}Audit Logs | MediCare HMS{% endblock %}
+
+{% block page_heading %}System Audit Logs{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-3 mb-4">
+
+        <div>
+
+            <h2 class="fw-bold mb-1">
+                System Audit Logs
+            </h2>
+
+            <p class="text-muted mb-0">
+                Monitor recorded system operations.
+            </p>
+
+        </div>
+
+        <a href="{{ url_for('reliability_dashboard') }}"
+           class="btn btn-outline-secondary">
+
+            <i class="bi bi-arrow-left me-1"></i>
+            Back
+
+        </a>
+
+    </div>
+
+    <!-- Filters -->
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-body">
+
+            <form method="GET"
+                  action="{{ url_for('audit_logs') }}"
+                  class="row g-3">
+
+                <div class="col-md-4">
+
+                    <label class="form-label">
+                        Search
+                    </label>
+
+                    <input type="search"
+                           name="search"
+                           class="form-control"
+                           placeholder="Description, record or user ID"
+                           value="{{ search }}">
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <label class="form-label">
+                        Module
+                    </label>
+
+                    <select name="module"
+                            class="form-select">
+
+                        <option value="">
+                            All Modules
+                        </option>
+
+                        {% for module in options.modules %}
+
+                        <option value="{{ module }}"
+                            {% if selected_module == module %}
+                                selected
+                            {% endif %}>
+
+                            {{ module|title }}
+
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <label class="form-label">
+                        Action
+                    </label>
+
+                    <select name="action"
+                            class="form-select">
+
+                        <option value="">
+                            All Actions
+                        </option>
+
+                        {% for action in options.actions %}
+
+                        <option value="{{ action }}"
+                            {% if selected_action == action %}
+                                selected
+                            {% endif %}>
+
+                            {{ action }}
+
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-2 d-flex
+                            align-items-end gap-2">
+
+                    <button type="submit"
+                            class="btn btn-primary">
+
+                        Filter
+
+                    </button>
+
+                    <a href="{{ url_for('audit_logs') }}"
+                       class="btn btn-outline-secondary">
+
+                        Reset
+
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <!-- Audit Records -->
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-transparent py-3">
+
+            <h5 class="mb-1">
+                Audit Records
+            </h5>
+
+            <small class="text-muted">
+                Showing {{ logs|length }} records.
+                Limited to the latest 100 matching entries.
+            </small>
+
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead class="table-light">
+
+                    <tr>
+                        <th>ID</th>
+                        <th>User ID</th>
+                        <th>Action</th>
+                        <th>Module</th>
+                        <th>Record ID</th>
+                        <th>Description</th>
+                        <th>Timestamp</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for log in logs %}
+
+                    <tr>
+
+                        <td>{{ log.id }}</td>
+
+                        <td>
+                            {{ log.user_id
+                               if log.user_id is not none
+                               else '—' }}
+                        </td>
+
+                        <td>
+
+                            {% set colors = {
+                                'CREATE': 'success',
+                                'UPDATE': 'primary',
+                                'DELETE': 'warning',
+                                'FAILED': 'danger',
+                                'BACKUP': 'info'
+                            } %}
+
+                            <span class="badge bg-{{ colors.get(
+                                log.action, 'secondary'
+                            ) }}">
+
+                                {{ log.action }}
+
+                            </span>
+
+                        </td>
+
+                        <td>{{ log.module|title }}</td>
+
+                        <td>
+                            {{ log.record_id
+                               if log.record_id is not none
+                               else '—' }}
+                        </td>
+
+                        <td class="text-break"
+                            style="min-width: 220px;">
+
+                            {{ log.description or '—' }}
+
+                        </td>
+
+                        <td class="text-nowrap">
+                            {{ log.timestamp }}
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+
+                        <td colspan="7"
+                            class="text-center text-muted py-5">
+
+                            No matching audit records found.
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,31 +1,7 @@
-# Virtual environment
+backups/
+database/*.db
+database/*.db-*
+.env
 .venv/
-.venv-old/
-
-# Python cache
 __pycache__/
-*.py[cod]
 .pytest_cache/
-
-# Local configuration
-.env
-.env.*
-!.env.example
-
-# SQLite database files
-*.db
-*.db-journal
-*.db-wal
-*.db-shm
-
-# Generated backups
-backups/*.db
-
-# Logs
-logs/*.log
-
-# OS and editor files
-.DS_Store
-.vscode/
-
-.env

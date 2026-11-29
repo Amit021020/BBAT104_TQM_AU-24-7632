@@ -1,0 +1,430 @@
+
+{% extends "base.html" %}
+
+{% block title %}System Reliability | MediCare HMS{% endblock %}
+
+{% block page_heading %}System Reliability{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <!-- Header -->
+    <div class="mb-4">
+
+        <h2 class="fw-bold">
+            <i class="bi bi-shield-check text-primary me-2"></i>
+            System Reliability
+        </h2>
+
+        <p class="text-muted">
+            Q01 — Reliability and Quality Assurance Management
+        </p>
+
+    </div>
+
+    <!-- Statistics -->
+    <div class="row g-4 mb-4">
+
+        {% set cards = [
+            ('Database Backups', stats.total_backups,
+             'bi-database', 'primary'),
+
+            ('Audit Log Entries', stats.total_logs,
+             'bi-journal-text', 'success'),
+
+            ('Logged Failures', stats.failed_operations,
+             'bi-exclamation-triangle', 'danger'),
+
+            ('Quality Goals', stats.quality_goals,
+             'bi-shield-check', 'info')
+        ] %}
+
+        {% for title, value, icon, color in cards %}
+
+        <div class="col-sm-6 col-xl-3">
+
+            <div class="card border-0 shadow-sm h-100">
+
+                <div class="card-body p-4">
+
+                    <div class="d-flex justify-content-between
+                                align-items-center">
+
+                        <div>
+
+                            <p class="text-muted small mb-2">
+                                {{ title }}
+                            </p>
+
+                            <h2 class="fw-bold text-{{ color }} mb-0">
+                                {{ value }}
+                            </h2>
+
+                        </div>
+
+                        <div class="bg-{{ color }}-subtle
+                                    text-{{ color }}
+                                    rounded-3 p-3 fs-3">
+
+                            <i class="bi {{ icon }}"></i>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <!-- Quality Goals -->
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-header bg-transparent py-3">
+
+            <h5 class="mb-0">
+                Reliability Quality Goals
+            </h5>
+
+        </div>
+
+        <div class="card-body">
+
+            {% set goals = [
+                (
+                    'Q01.1',
+                    'Automatic Backup',
+                    'Database snapshots before write operations.',
+                    'bi-database',
+                    'Manage Backups',
+                    url_for('manage_backups')
+                ),
+                (
+                    'Q01.2',
+                    'Audit Logging',
+                    'Records system operations and logged failures.',
+                    'bi-journal-text',
+                    'View Audit Logs',
+                    url_for('audit_logs')
+                ),
+                (
+                    'Q01.3',
+                    'Input Validation',
+                    'Validates input before database operations.',
+                    'bi-list-check',
+                    '',
+                    ''
+                ),
+                (
+                    'Q01.4',
+                    'Error Recovery',
+                    'Rolls back failed database transactions.',
+                    'bi-arrow-repeat',
+                    '',
+                    ''
+                ),
+                (
+                    'Q01.5',
+                    'Role-Based Access',
+                    'Restricts operations according to user roles.',
+                    'bi-person-lock',
+                    'View Permissions',
+                    '#role-permissions'
+                )
+            ] %}
+
+            {% for code, title, description, icon, button, link in goals %}
+
+            <div class="border rounded-3 p-3 mb-3">
+
+                <div class="d-flex align-items-center
+                            flex-wrap gap-3">
+
+                    <div class="bg-primary-subtle
+                                text-primary rounded-3 p-3 fs-4">
+
+                        <i class="bi {{ icon }}"></i>
+
+                    </div>
+
+                    <div class="flex-grow-1">
+
+                        <small class="text-muted">
+                            {{ code }}
+                        </small>
+
+                        <h6 class="fw-bold mb-1">
+                            {{ title }}
+                        </h6>
+
+                        <p class="text-muted small mb-0">
+                            {{ description }}
+                        </p>
+
+                    </div>
+
+                    {% if link %}
+
+                    <a href="{{ link }}"
+                       class="btn btn-sm btn-outline-primary">
+
+                        {{ button }}
+
+                    </a>
+
+                    {% else %}
+
+                    <span class="badge bg-secondary">
+                        Test verification required
+                    </span>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+    <!-- Backup Summary -->
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-header bg-transparent py-3">
+
+            <div class="d-flex justify-content-between
+                        align-items-center flex-wrap gap-2">
+
+                <h5 class="mb-0">
+                    Database Backup Summary
+                </h5>
+
+                <a href="{{ url_for('manage_backups') }}"
+                   class="btn btn-sm btn-primary">
+
+                    Manage Backups
+
+                </a>
+
+            </div>
+
+        </div>
+
+        <div class="card-body p-4">
+
+            <div class="row g-3">
+
+                <div class="col-md-4">
+
+                    <p class="text-muted mb-1">
+                        Available Backups
+                    </p>
+
+                    <h4>{{ stats.total_backups }}</h4>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <p class="text-muted mb-1">
+                        Total Backup Storage
+                    </p>
+
+                    <h4>{{ stats.backup_size_mb }} MB</h4>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <p class="text-muted mb-1">
+                        Latest Backup
+                    </p>
+
+                    <h6>{{ stats.latest_backup }}</h6>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Recent Audit Logs -->
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-header bg-transparent py-3">
+
+            <div class="d-flex justify-content-between
+                        align-items-center">
+
+                <h5 class="mb-0">
+                    Recent Audit Logs
+                </h5>
+
+                <a href="{{ url_for('audit_logs') }}"
+                   class="btn btn-sm btn-outline-primary">
+
+                    View Logs
+
+                </a>
+
+            </div>
+
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead class="table-light">
+
+                    <tr>
+                        <th>ID</th>
+                        <th>Action</th>
+                        <th>Module</th>
+                        <th>Record ID</th>
+                        <th>Timestamp</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for log in logs %}
+
+                    <tr>
+
+                        <td>{{ log.id }}</td>
+
+                        <td>
+
+                            <span class="badge
+                                {% if log.action == 'FAILED' %}
+                                    bg-danger
+                                {% else %}
+                                    bg-secondary
+                                {% endif %}">
+
+                                {{ log.action }}
+
+                            </span>
+
+                        </td>
+
+                        <td>{{ log.module }}</td>
+
+                        <td>
+                            {{ log.record_id
+                               if log.record_id is not none
+                               else '—' }}
+                        </td>
+
+                        <td>{{ log.timestamp }}</td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="5"
+                            class="text-center text-muted py-4">
+
+                            No audit logs available.
+
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <!-- Role Permissions -->
+    <div id="role-permissions"
+         class="card border-0 shadow-sm mb-4">
+
+        <div class="card-header bg-transparent py-3">
+
+            <h5 class="mb-0">
+                Role-Based Access Control
+            </h5>
+
+        </div>
+
+        <div class="card-body">
+
+            <p class="text-muted">
+
+                {{ stats.total_users }} registered users
+                across {{ stats.total_roles }} roles.
+
+            </p>
+
+            <div class="row g-3">
+
+                {% for item in roles %}
+
+                <div class="col-lg-4">
+
+                    <div class="border rounded-3 p-3 h-100">
+
+                        <h5 class="fw-bold">
+
+                            <i class="bi bi-person-badge me-2"></i>
+
+                            {{ item.role }}
+
+                        </h5>
+
+                        <p class="text-muted small">
+
+                            {{ item.permissions|length }}
+                            assigned permissions
+
+                        </p>
+
+                        {% for permission in item.permissions %}
+
+                        <div class="small mb-2">
+
+                            <i class="bi bi-check-circle
+                                      text-success me-1"></i>
+
+                            {{ permission
+                               |replace('_', ' ')
+                               |title }}
+
+                        </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

@@ -12,6 +12,18 @@ from flask import (
     flash,
     abort,
 )
+
+from app.services.reliability_dashboard_service import (
+    get_backup_details,
+    get_reliability_statistics,
+    get_filtered_audit_logs,
+    get_audit_filter_options,
+    get_role_permission_details,
+)
+
+from app.services.backup_service import create_backup
+from app.services.audit_service import create_audit_log
+
 from app.services.bill_service import (
     get_bill_details,
     get_billing_statistics,
@@ -1448,6 +1460,153 @@ def print_invoice(bill_id):
     return render_template(
         "invoice.html",
         bill=bill,
+    )
+
+@app.route("/admin/reliability")
+@login_required
+def reliability_dashboard():
+
+    role = session.get("role")
+
+    if role != "Admin":
+        abort(403)
+
+    stats = get_reliability_statistics(role)
+
+    backups = get_backup_details(role)
+
+    logs = get_filtered_audit_logs(
+        role=role,
+        limit=10,
+    )
+
+    roles = get_role_permission_details(role)
+
+    return render_template(
+        "reliability_dashboard.html",
+        stats=stats,
+        backups=backups[:10],
+        logs=logs,
+        roles=roles,
+    )
+
+
+@app.route("/admin/backups")
+@login_required
+def manage_backups():
+
+    role = session.get("role")
+
+    if role != "Admin":
+        abort(403)
+
+    backups = get_backup_details(role)
+
+    return render_template(
+        "manage_backups.html",
+        backups=backups,
+    )
+
+
+@app.route("/admin/backups/create", methods=["POST"])
+@login_required
+def create_manual_backup():
+
+    if session.get("role") != "Admin":
+        abort(403)
+
+    try:
+
+        backup_path = create_backup()
+
+    except Exception:
+
+        app.logger.exception(
+            "Manual database backup failed."
+        )
+
+        flash(
+            "Database backup failed.",
+            "danger",
+        )
+
+        return redirect(
+            url_for("manage_backups")
+        )
+
+    try:
+
+        create_audit_log(
+            action="BACKUP",
+            module="system",
+            description=(
+                f"Manual backup created: "
+                f"{backup_path.name}"
+            ),
+            user_id=session.get("user_id"),
+        )
+
+    except Exception:
+
+        app.logger.exception(
+            "Backup created but audit logging failed."
+        )
+
+        flash(
+            "Backup created, but audit logging failed.",
+            "warning",
+        )
+
+    else:
+
+        flash(
+            "Database backup created successfully.",
+            "success",
+        )
+
+    return redirect(
+        url_for("manage_backups")
+    )
+
+
+@app.route("/admin/audit-logs")
+@login_required
+def audit_logs():
+
+    role = session.get("role")
+
+    if role != "Admin":
+        abort(403)
+
+    module = request.args.get(
+        "module", ""
+    ).strip()
+
+    action = request.args.get(
+        "action", ""
+    ).strip()
+
+    search = request.args.get(
+        "search", ""
+    ).strip()
+
+    options = get_audit_filter_options(role)
+
+    logs = get_filtered_audit_logs(
+        role=role,
+        module=module,
+        action=action,
+        search=search,
+        limit=100,
+    )
+
+    return render_template(
+        "audit_logs.html",
+        logs=logs,
+        options=options,
+        selected_module=module,
+        selected_action=action,
+        search=search,
     )
 
 if __name__ == "__main__":
