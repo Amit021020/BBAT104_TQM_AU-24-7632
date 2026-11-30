@@ -1,10 +1,21 @@
+
+import logging
+
 from app.database.db import get_connection
 
 
+logger = logging.getLogger(__name__)
+
+
 def run_database_operation(operation, *args):
-    conn = get_connection()
+    """Execute a database operation with rollback protection."""
+
+    conn = None
 
     try:
+
+        conn = get_connection()
+
         result = operation(conn, *args)
 
         conn.commit()
@@ -15,22 +26,44 @@ def run_database_operation(operation, *args):
             "error": None,
         }
 
-    except Exception as error:
-        conn.rollback()
+    except Exception:
+
+        if conn is not None:
+
+            try:
+                conn.rollback()
+
+            except Exception:
+                logger.exception(
+                    "Database rollback failed."
+                )
+
+        logger.exception(
+            "Database operation failed."
+        )
 
         return {
             "success": False,
             "result": None,
-            "error": str(error),
+            "error": "Database operation failed.",
         }
 
     finally:
-        conn.close()
+
+        if conn is not None:
+            conn.close()
 
 
 def handle_database_error(error):
+    """Return a safe database error response."""
+
+    logger.error(
+        "Database error: %s",
+        error,
+    )
+
     return {
         "success": False,
         "message": "Database operation failed.",
-        "error": str(error),
+        "error": "Database operation failed.",
     }
