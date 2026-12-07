@@ -1,0 +1,7 @@
+Module,Passed,Failed,Error,Skipped
+tests.test_appointment_scheduling,7,0,0,0
+tests.test_crud.TestCRUD,6,0,0,0
+tests.test_doctors_working_hours,4,0,0,0
+tests.test_duplicate_patient,3,0,0,0
+tests.test_q01_reliability,6,0,0,0
+tests.test_reliability_hardening,19,0,0,0

@@ -1,676 +1,327 @@
-# BBAT104 TQM — Hospital Management System
 
-## Project Information
+# MediCare HMS — Hospital Management System
+
+![Python](https://img.shields.io/badge/Python-3-blue)
+![Flask](https://img.shields.io/badge/Framework-Flask-green)
+![SQLite](https://img.shields.io/badge/Database-SQLite-blue)
+![Tests](https://img.shields.io/badge/Tests-45%20Passed-brightgreen)
+![Version](https://img.shields.io/badge/Version-1.0.0-orange)
 
-| Field                 | Details                                                |
-| --------------------- | ------------------------------------------------------ |
-| Course                | BBAT104 – Fundamentals of Total Quality Management     |
-| Academic Session      | 2026–27                                                |
-| Student Name          | Amit Suyal                                             |
-| Roll Number           | 02                                                     |
-| Baseline System       | Hospital Management System                             |
-| Assigned Quality Goal | Q01 – Improve Reliability                              |
-| Core TQM Goal         | Reduce patient wait times & prevent record duplication |
-| Language              | Python 3.x                                             |
-| Database              | SQLite3                                                |
-| Testing               | Pytest                                                 |
-| Version Control       | Git / GitHub                                           |
+## Project Overview
 
----
+MediCare HMS is a web-based Hospital Management System
+developed as part of the BBAT104 Total Quality Management
+(TQM) academic project.
+
+The system manages hospital operations while integrating
+software reliability, data integrity, quality assurance,
+and statistical quality control principles.
+
+## Developer Information
 
-## 1. Project Overview
+- Name: Amit Suyal
+- Roll Number: AU-24-7632
+- University: Amrapali University
+- Course: B.Tech
+- Subject: BBAT104 — Total Quality Management
+- Assigned Quality Attribute: Q01 — Reliability
 
-This project implements a Hospital Management System developed as part of the BBAT104 Fundamentals of Total Quality Management course.
+## Key Features
+
+### Patient Management
+
+- Patient registration
+- Patient information management
+- Patient search
+- Duplicate patient prevention
+- Patient medical history
+
+### Doctor Management
 
-The system provides structured management of:
+- Doctor registration and management
+- Specialization management
+- Doctor working hours
+- Doctor availability management
 
-* Patients
-* Doctors
-* Appointments
-* Medical Records
-* Bills
-* Users
+### Appointment Management
 
-The project applies Total Quality Management principles to software development, with particular emphasis on reliability, error prevention, process control, auditability, and continuous improvement.
+- Appointment booking
+- Dynamic appointment slot selection
+- Appointment conflict prevention
+- Appointment duration management
+- Appointment status tracking
 
-For Roll Number 02, the assigned Quality Goal is:
+### Medical Records
 
-> **Q01 – Improve Reliability**
+- Patient diagnosis records
+- Prescription management
+- Consultation notes
+- Medical record editing
+- Patient consultation history
 
-The five reliability features implemented are:
+### Billing Management
 
-1. Auto Backup
-2. Audit Log
-3. Input Validation
-4. Error Recovery
-5. User Roles
+- Patient bill generation
+- Payment status management
+- Billing statistics
+- Printable patient invoices
+- Browser-based PDF export
 
----
-
-## 2. TQM Objective
-
-The baseline Hospital Management System is intended to support the TQM objective:
-
-> **Reduce patient wait times & prevent record duplication.**
-
-The Q01 reliability goal strengthens the system by preventing invalid data, controlling access to operations, recovering safely from database failures, maintaining audit records, and protecting database data through automatic backups.
-
----
-
-## 3. System Features
-
-### 3.1 Patient Management
-
-The system supports:
-
-* Create patient
-* View patients
-* Update patient
-* Delete patient
-
-Patient information includes:
-
-* Patient code
-* Name
-* Age
-* Gender
-* Blood group
-* Phone
-* Address
-* Emergency contact
-
-### 3.2 Doctor Management
-
-The system supports:
-
-* Create doctor
-* View doctors
-* Update doctor
-* Delete doctor
-
-Doctor information includes:
-
-* Doctor code
-* Name
-* Specialization
-* Department
-* Phone
-* Email
-
-### 3.3 Appointment Management
-
-The system supports:
-
-* Create appointment
-* View appointments
-* Update appointment
-* Delete appointment
-
-Appointments maintain relationships between patients and doctors.
-
-### 3.4 Medical Record Management
-
-The system supports:
-
-* Create medical record
-* View medical records
-* Update medical record
-* Delete medical record
-
-Medical records maintain patient and doctor relationships.
-
-### 3.5 Billing Management
-
-The system supports:
-
-* Create bill
-* View bills
-* Update bill
-* Delete bill
-
-Bill information includes:
-
-* Patient
-* Amount
-* Payment status
-* Bill date
-
-### 3.6 User Management
-
-The system supports:
-
-* Create user
-* View users
-* Update users
-* Delete users
-
-Passwords are stored using hashing rather than plain-text storage.
-
----
-
-# 4. Q01 – Improve Reliability
-
-The assigned Quality Goal for Roll Number 02 is Q01 – Improve Reliability.
-
-The five required reliability features are implemented as follows.
-
-## 4.1 Auto Backup
-
-Before database write operations, the system creates a timestamped backup of the SQLite database.
-
-Example:
-
-```text
-backups/
-├── hospital_backup_20261008_163247.db
-├── hospital_backup_20261008_163248.db
-└── hospital_backup_20261008_163530.db
-```
-
-Backup responsibilities are implemented in:
-
-```text
-app/services/backup_service.py
-```
-
-The backup system:
-
-* Creates the backup directory when required
-* Creates timestamped database copies
-* Lists available backups
-* Supports restoration of a backup
-
----
-
-## 4.2 Audit Log
-
-Important database operations are recorded in the `audit_logs` table.
-
-The audit system records:
-
-* Action
-* Module
-* Record ID
-* User ID
-* Description
-* Timestamp
-
-Examples of recorded operations include:
-
-```text
-CREATE
-UPDATE
-DELETE
-FAILED
-```
-
-Audit functionality is implemented in:
-
-```text
-app/services/audit_service.py
-```
-
-This provides traceability for important system operations.
-
----
-
-## 4.3 Input Validation
-
-The system validates user input before database operations.
-
-Validation is implemented in:
-
-```text
-app/services/validation_service.py
-```
-
-Examples include:
-
-* Required-field validation
-* Age range validation
-* Phone number validation
-* Email validation
-* Date validation
-* Numeric bill amount validation
-* User/password validation
-
-For example, a negative bill amount is rejected:
-
-```text
-Input validation failed.
-Bill amount cannot be negative.
-```
-
-This follows the TQM principle of error prevention (Poka-Yoke).
-
----
-
-## 4.4 Error Recovery
-
-Database operations are executed through a common reliability layer.
-
-Implemented in:
-
-```text
-app/services/error_recovery_service.py
-```
-
-The system:
-
-1. Starts a database operation.
-2. Commits when successful.
-3. Rolls back when an exception occurs.
-4. Returns a structured failure response.
-5. Records failed operations in the audit log.
-
-Rollback testing has confirmed that failed transactions do not leave partial database changes.
-
----
-
-## 4.5 User Roles
-
-Role-based permissions are implemented in:
-
-```text
-app/services/role_service.py
-```
-
-The system currently supports:
-
-* Admin
-* Doctor
-* Staff
-
-Permissions control which operations each role can perform.
-
-Example:
-
-```text
-Admin
- ├── View
- ├── Create
- ├── Update
- ├── Delete
- └── Manage reliability-related operations
-
-Doctor
- ├── View relevant records
- ├── Create relevant records
- └── Update relevant records
-
-Staff
- ├── View permitted records
- └── Perform permitted operational tasks
-```
-
-Unauthorized operations are rejected by the reliability layer.
-
----
-
-# 5. Reliability Integration Layer
-
-The five Q01 features are integrated through:
-
-```text
-app/services/reliable_operation_service.py
-```
-
-The common operation flow is:
-
-```text
-User Request
-     ↓
-Role Permission Check
-     ↓
-Input Validation
-     ↓
-Database Backup
-     ↓
-Database Operation
-     ↓
-Commit / Rollback
-     ↓
-Audit Log
-     ↓
-Result
-```
-
-This provides a consistent quality-control process across the system.
-
----
-
-# 6. System Architecture
-
-```text
-                    Hospital Management System
-                              │
-                              ▼
-                         User / UI Layer
-                              │
-                              ▼
-                       Service Layer
-                              │
-          ┌───────────────────┼───────────────────┐
-          │                   │                   │
-          ▼                   ▼                   ▼
-     Patient Service     Doctor Service     Appointment Service
-          │                   │                   │
-          ├───────────────────┼───────────────────┤
-          │                   │                   │
-          ▼                   ▼                   ▼
- Medical Record Service   Bill Service       User Service
-                              │
-                              ▼
-                  Reliable Operation Layer
-                              │
-          ┌───────────────┬───┴────┬──────────────┐
-          │               │        │              │
-          ▼               ▼        ▼              ▼
-     Validation       Backup    Error         Audit Log
-                                  Recovery
-          │
-          ▼
-      Role Control
-          │
-          ▼
-       SQLite DB
-```
-
----
-
-# 7. Database
-
-The system uses SQLite3 for persistent data storage.
-
-Main tables:
-
-```text
-users
-patients
-doctors
-appointments
-medical_records
-bills
-audit_logs
-```
-
-Foreign-key constraints are enabled to protect relationships between records.
-
-Database initialization is handled by:
-
-```text
-app/database/db.py
-```
-
-Database file:
-
-```text
-database/hospital.db
-```
-
----
-
-# 8. Project Structure
-
-```text
-BBAT104_TQM_AU-24-7632/
-│
-├── app/
-│   ├── database/
-│   │   └── db.py
-│   │
-│   ├── models/
-│   │
-│   └── services/
-│       ├── patient_service.py
-│       ├── doctor_service.py
-│       ├── appointment_service.py
-│       ├── medical_record_service.py
-│       ├── bill_service.py
-│       ├── user_service.py
-│       ├── backup_service.py
-│       ├── audit_service.py
-│       ├── validation_service.py
-│       ├── error_recovery_service.py
-│       ├── role_service.py
-│       └── reliable_operation_service.py
-│
-├── backups/
-├── database/
-│   └── hospital.db
-│
-├── docs/
-│   ├── SRS.md
-│   ├── ARCHITECTURE.md
-│   └── DATABASE_DESIGN.md
-│
-├── logs/
-├── sqc/
-│
-├── tests/
-│   ├── test_crud.py
-│   └── test_q01_reliability.py
-│
-├── README.md
-├── .gitignore
-└── .venv/
-```
-
----
-
-# 9. Testing
-
-Automated tests are implemented using Pytest.
-
-The current regression suite contains:
-
-```text
-12 passed
-0 failed
-```
-
-The tests verify:
-
-* Base CRUD functionality
-* Input validation
-* Bill validation
-* Role permissions
-* Database backups
-* Audit logs
-* Error recovery and rollback
-
-Run the tests with:
-
-```bash
-.venv/bin/python3 -m pytest -v
-```
-
----
-
-# 10. TQM Principles Applied
-
-## Customer Focus
-
-The system focuses on reliable hospital operations and reducing problems that can affect patients and staff.
-
-## Continuous Improvement (Kaizen)
-
-The system is developed incrementally and tested after each major improvement.
-
-## Process-Centric Approach
-
-Important hospital processes are being mapped using TQM tools such as SIPOC and process analysis.
-
-## Fact-Based Decision Making
-
-Defect logs, testing results, FMEA risk scores, and SQC tools are used to identify and prioritize problems.
-
-## Error Prevention (Poka-Yoke)
-
-Input validation prevents invalid information from entering the database.
-
----
-
-# 11. TQM Analysis
-
-The project will use the following TQM tools:
-
-* SIPOC Process Analysis
-* CTQ Tree
-* FMEA Matrix
-* RPN Calculation
-* Defect Log
-* Checksheet
-* Pareto Analysis
-* Fishbone/Ishikawa Diagram
-* PDCA Cycle
-
-These artifacts will be maintained in the `sqc/` and `docs/` directories as the project progresses.
-
----
-
-# 12. Installation
-
-### Requirements
-
-* Python 3.x
-* Git
-* VS Code or another Python IDE
-
-### Setup
+### System Administration
+
+- Authentication
+- Role-based access control
+- System reliability dashboard
+- Automatic and manual database backups
+- Searchable audit logs
+- Role permission visualization
+
+## Technology Stack
+
+| Component | Technology |
+|-----------|------------|
+| Programming Language | Python |
+| Backend | Flask |
+| Frontend | HTML, CSS, JavaScript |
+| UI Framework | Bootstrap |
+| Template Engine | Jinja2 |
+| Database | SQLite |
+| Testing | Pytest |
+| Data Analysis | Pandas |
+| Visualization | Matplotlib |
+| Version Control | Git and GitHub |
+
+## System Architecture
+
+The application follows a layered architecture:
+
+1. Presentation Layer
+2. Flask Application Layer
+3. Business Logic and Service Layer
+4. Reliability Management Layer
+5. Database Layer
+
+The reliability management layer integrates permission
+checks, input validation, automatic backups, transaction
+recovery and audit logging.
+
+## Q01 — Reliability Quality Goals
+
+| ID | Quality Goal | Verification |
+|----|--------------|--------------|
+| Q01.1 | Automatic Backup | 4/4 tests passed |
+| Q01.2 | Audit Logging | 2/2 tests passed |
+| Q01.3 | Input Validation | 7/7 tests passed |
+| Q01.4 | Error Recovery | 2/2 tests passed |
+| Q01.5 | Role-Based Access | 4/4 tests passed |
+
+### Automatic Backup
+
+- SQLite native backup mechanism
+- Automatic snapshots before supported write operations
+- Manual backup creation
+- Unique backup filenames
+- Backup integrity verification
+
+### Audit Logging
+
+- Records successful database operations
+- Records database operation failures when possible
+- Tracks user IDs, record IDs and timestamps
+- Atomic successful-operation audit logging
+
+### Input Validation
+
+- Required field validation
+- Patient and billing data validation
+- Appointment scheduling validation
+- Invalid input rejection
+
+### Error Recovery
+
+- Database transaction rollback
+- Recovery from failed database operations
+- Safe database error responses
+- Prevention of misleading success records
+
+### Role-Based Access Control
+
+The system supports three user roles:
+
+- Admin
+- Doctor
+- Staff
+
+Permissions restrict access to authorized system
+operations and administrative features.
+
+## Project Structure
+
+    BBAT104_TQM_AU-24-7632/
+    ├── app/
+    │   ├── database/
+    │   ├── models/
+    │   ├── routes/
+    │   ├── services/
+    │   ├── static/
+    │   ├── templates/
+    │   └── web.py
+    ├── backups/
+    ├── database/
+    ├── docs/
+    ├── logs/
+    ├── scripts/
+    ├── sqc/
+    │   ├── quality_analysis.py
+    │   ├── test_results.xml
+    │   └── results/
+    ├── tests/
+    ├── create_admin.py
+    ├── requirements.txt
+    └── README.md
+
+Runtime databases, backups and local environment files
+are excluded from version control.
+
+## Installation
 
 Clone the repository:
 
-```bash
-git clone <repository-url>
-cd BBAT104_TQM_AU-24-7632
-```
+    git clone https://github.com/Amit021020/BBAT104_TQM_AU-24-7632.git
 
-Create the virtual environment:
+Navigate to the project directory:
 
-```bash
-python3 -m venv .venv
-```
+    cd BBAT104_TQM_AU-24-7632
 
-Activate it:
+Create and activate a virtual environment:
 
-```bash
-source .venv/bin/activate
-```
+    python3 -m venv .venv
+    source .venv/bin/activate
 
-Install testing dependency:
+Install dependencies:
 
-```bash
-.venv/bin/python3 -m pip install pytest
-```
+    python3 -m pip install -r requirements.txt
 
-Run the test suite:
+Create a local .env file containing a securely generated
+FLASK_SECRET_KEY.
 
-```bash
-.venv/bin/python3 -m pytest -v
-```
+Initialize the database and create an administrator
+account using the project initialization procedure.
 
----
+See docs/USER_MANUAL.md for setup details.
 
-# 13. Quality Evidence
+Start the application:
 
-Current Q01 implementation evidence includes:
+    python3 -m app.web
 
-* Successful CRUD tests
-* Successful validation tests
-* Successful role-permission tests
-* Successful database backup creation
-* Successful audit-log generation
-* Successful transaction rollback testing
-* 12/12 automated tests passing
+Open the application:
 
----
+    http://127.0.0.1:5000
 
-# 14. Project Status
+## Automated Testing
 
-### Completed
+Run the automated test suite:
 
-* [x] Project environment
-* [x] Repository structure
-* [x] SRS
-* [x] Architecture documentation
-* [x] Database design
-* [x] Patient CRUD
-* [x] Doctor CRUD
-* [x] Appointment CRUD
-* [x] Medical Record CRUD
-* [x] Bill CRUD
-* [x] User CRUD
-* [x] Auto Backup
-* [x] Audit Log
-* [x] Input Validation
-* [x] Error Recovery
-* [x] User Roles
-* [x] Q01 integration
-* [x] Q01 regression testing
+    python3 -m pytest -v
 
-### Upcoming
+### Final Recorded Test Results
 
-* [ ] SIPOC
-* [ ] CTQ Tree
-* [ ] FMEA Matrix
-* [ ] RPN Analysis
-* [ ] Defect Log
-* [ ] Checksheets
-* [ ] Pareto Analysis
-* [ ] Fishbone Diagram
-* [ ] PDCA Cycle
-* [ ] User Manual
-* [ ] Final screenshots/evidence
-* [ ] GitHub Issues
-* [ ] 30+ meaningful commits
-* [ ] Final demonstration and viva preparation
+| Metric | Result |
+|--------|--------|
+| Total Tests | 45 |
+| Passed | 45 |
+| Failed | 0 |
+| Errors | 0 |
+| Skipped | 0 |
+| Test Pass Rate | 100% |
+| Unsuccessful Test Rate | 0% |
+| Summed Test Duration | 6.09 seconds |
 
----
+These results represent the recorded test execution
+and do not guarantee the absence of undiscovered defects.
 
-# 15. Academic Deliverables
+## Statistical Quality Control
 
-The project documentation is organized around the BBAT104 evaluation requirements:
+Generate the automated test report:
 
-### Review 1 – Setup & SRS
+    python3 -m pytest -v --junitxml=sqc/test_results.xml
 
-* GitHub repository
-* System Architecture
-* SRS
-* Scope
+Run the quality analysis:
 
-### Review 2 – Base System & CRUD
+    python3 sqc/quality_analysis.py
 
-* Functional CRUD modules
-* Assigned Q01 reliability features
+The SQC program generates:
 
-### Review 3 – FMEA & Risk
+- Test result distribution
+- Test pass rate analysis
+- Module-wise test performance
+- Reliability goal verification
+- CSV quality metrics
+- Pareto analysis when unsuccessful tests exist
 
-* FMEA Matrix
-* RPN calculations
-* SIPOC
-* CTQ Tree
-* Defect Logging
+### Automated Test Distribution
 
-### Review 4 – SQC & Continuous Improvement
+![Test Distribution](sqc/results/test_distribution.png)
 
-* Pareto Chart
-* Fishbone Diagram
-* Checksheets
-* PDCA Cycle
+### Module-wise Performance
 
-### Final Demonstration
+![Module Performance](sqc/results/module_performance.png)
 
-* Working system
-* Test evidence
-* Defect-handling explanation
-* TQM viva preparation
+### Reliability Goal Verification
 
----
+![Reliability Goals](sqc/results/reliability_goals.png)
 
-## 16. Author
+## TQM Documentation
 
-**Amit Suyal**
-Roll Number: **2410301002**
-Course: **BBAT104 – Fundamentals of Total Quality Management**
-Academic Session: **2026–27**
+The docs directory contains:
+
+- Software Requirements Specification
+- System Architecture
+- Database Design
+- System Flowchart
+- SIPOC Analysis
+- Critical to Quality Tree
+- Failure Mode and Effects Analysis
+- Fishbone Analysis
+- Pareto Analysis
+- PDCA Cycle
+- SQC Checksheet
+- Defect Log
+- User Manual
+- Testing Report
+- SQC Report
+
+## Security and Limitations
+
+- Password hashing
+- Session-based authentication
+- CSRF protection
+- Role-based authorization
+- Parameterized database queries
+- Restricted backup file permissions
+
+The application is intended for academic demonstration.
+
+Production deployment would require additional security
+assessment, privacy compliance, backup retention policies,
+disaster recovery planning and scalability improvements.
+
+Billing records represent manually recorded payment
+statuses and do not process online transactions.
+
+## Conclusion
+
+MediCare HMS demonstrates the practical integration of
+hospital management functionality with Total Quality
+Management and software reliability principles.
+
+All five assigned reliability quality goals have passed
+their defined automated verification criteria.
+
+## Author
+
+Amit Suyal
+
+B.Tech — Amrapali University
+Roll No - 2410301002
+GitHub: https://github.com/Amit021020

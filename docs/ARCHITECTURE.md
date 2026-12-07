@@ -1,522 +1,386 @@
-# Hospital Management System - Architecture
 
-## 1. Overview
+# System Architecture — MediCare HMS
+
+## 1. Introduction
+
+MediCare HMS is a Python-based web application developed
+as part of the BBAT104 Total Quality Management project.
+
+The system integrates hospital management functionality
+with software reliability and quality assurance principles.
+
+- Developer: Amit Suyal
+- Roll Number: AU-24-7632
+- Quality Attribute: Q01 — Reliability
+- Version: 1.0.0
+
+## 2. Architectural Objectives
+
+- Maintain modular application components.
+- Separate presentation and business logic.
+- Ensure database consistency and integrity.
+- Prevent unauthorized operations.
+- Support automatic database backups.
+- Recover from failed database transactions.
+- Maintain traceable audit records.
+- Support automated quality verification.
+
+## 3. Technology Stack
+
+| Component | Technology |
+|-----------|------------|
+| Programming Language | Python |
+| Web Framework | Flask |
+| Presentation | HTML, CSS, JavaScript |
+| UI Framework | Bootstrap |
+| Template Engine | Jinja2 |
+| Database | SQLite |
+| Authentication | Flask Sessions |
+| Form Security | Flask-WTF |
+| Testing | Pytest |
+| Quality Analysis | Pandas |
+| Visualization | Matplotlib |
+| Version Control | Git and GitHub |
+
+## 4. Layered Architecture
+
+The system follows a layered architecture.
+
+    User / Web Browser
+            |
+            v
+    Presentation Layer
+    HTML / Bootstrap / JavaScript
+            |
+            v
+    Flask Application Layer
+    Routes / Authentication / Authorization
+            |
+            v
+    Business Logic Layer
+    Hospital Management Services
+            |
+            v
+    Reliability Management Layer
+    Validation / Backup / Audit / Recovery
+            |
+            v
+    Database Access Layer
+            |
+            v
+    SQLite Database
+
+## 5. Presentation Layer
+
+The presentation layer provides a browser-based
+interface using Flask templates and Bootstrap.
+
+It includes:
+
+- Login interface
+- Main dashboard
+- Patient management
+- Doctor management
+- Doctor working hours
+- Appointment management
+- Medical records
+- Patient medical history
+- Billing management
+- Printable invoices
+- System reliability dashboard
+- Backup management
+- Audit log management
+
+Templates are located in app/templates/.
+
+Static resources are located in app/static/.
+
+## 6. Application Layer
+
+The Flask application is implemented in app/web.py.
+
+Responsibilities include:
 
-The Hospital Management System is a Python based desktop application developed as part of the BBAT104 Fundamentals of TQM project.
+- HTTP request handling
+- Session management
+- Authentication
+- Route-level authorization
+- Form processing
+- CSRF protection
+- Template rendering
+- Error responses
 
-The system is designed to manage basic hospital information such as patients, doctors, appointments, medical records, users and billing.
+## 7. Business Logic Layer
 
-The project uses SQLite as the database and Python services to perform the main operations.
+Business logic is implemented in app/services/.
 
-For the assigned quality goal Q01, the project focuses on improving the reliability of database operations.
+| Service | Responsibility |
+|---------|----------------|
+| patient_service.py | Patient management |
+| doctor_service.py | Doctor management |
+| doctor_schedule_service.py | Doctor working hours |
+| appointment_service.py | Appointment scheduling |
+| medical_record_service.py | Medical records |
+| bill_service.py | Billing operations |
+| user_service.py | User management |
+| dashboard_service.py | Dashboard statistics |
+| reliability_dashboard_service.py | Reliability statistics |
+| role_service.py | Role permissions |
 
-The five reliability features implemented in the system are:
+The service layer separates application logic from
+presentation and database access.
 
-* Automatic Backup
-* Audit Log
-* Input Validation
-* Error Recovery
-* User Roles
+## 8. Reliability Management Layer
 
----
+The reliability management layer implements the five
+assigned Q01 quality goals.
 
-## 2. Technology Used
+### 8.1 Automatic Backup — Q01.1
 
-The main technologies used in the project are:
+Implemented in backup_service.py.
 
-* Python 3.14.4
-* SQLite3
-* Pandas
-* Matplotlib
-* CustomTkinter
-* Git
-* GitHub
+Responsibilities:
 
-CustomTkinter is planned for the desktop user interface, while the current implementation mainly focuses on the database and service layer.
+- Automatic backups before supported write operations.
+- Manual administrator-triggered backups.
+- SQLite native backup API.
+- Unique backup filenames.
+- Backup integrity verification.
+- Restricted backup file permissions.
 
----
+### 8.2 Audit Logging — Q01.2
 
-## 3. System Architecture
+Implemented in audit_service.py.
 
-The system follows a simple layered architecture.
+Audit records contain:
 
-The following diagram shows the main layers and components of the Hospital Management System.
+- Audit ID
+- User ID
+- Action
+- Module
+- Record ID
+- Description
+- Timestamp
 
-![Hospital Management System Architecture](assets/architecture.png)
-The service layer is responsible for performing the main hospital management operations.
+Successful supported database operations and their
+audit entries participate in the same transaction.
 
-The Reliable Operation Service connects the normal database operations with the Q01 reliability features.
+Failed database operations are logged separately
+when audit logging remains available.
 
----
+### 8.3 Input Validation — Q01.3
 
-## 4. Main Components
+Implemented in validation_service.py.
 
-### 4.1 User Interface
+Responsibilities:
 
-The planned user interface will use CustomTkinter.
+- Required field validation.
+- Patient information validation.
+- Appointment information validation.
+- Billing amount validation.
+- Payment status validation.
+- Invalid input rejection.
 
-The interface will provide screens for login, dashboard and hospital management modules.
+### 8.4 Error Recovery — Q01.4
 
-The GUI will communicate with the service layer instead of directly modifying the database.
+Implemented in error_recovery_service.py.
 
----
+Responsibilities:
 
-### 4.2 Service Layer
+- Database transaction management.
+- Exception handling.
+- Transaction rollback.
+- Safe error responses.
+- Database connection cleanup.
 
-The service layer contains separate services for the main hospital modules.
+### 8.5 Role-Based Access — Q01.5
 
-The current services include:
+Implemented in role_service.py.
 
-* Patient Service
-* Doctor Service
-* Appointment Service
-* Medical Record Service
-* Bill Service
-* User Service
+The system supports three roles:
 
-Each service is responsible for the CRUD operations related to its module.
+- Admin
+- Doctor
+- Staff
 
-This separation makes the project easier to maintain and test.
+Each role has a defined set of permissions.
 
----
+Administrative reliability functions are restricted
+to authorized administrators.
 
-### 4.3 Reliable Operation Service
+## 9. Reliable Operation Workflow
 
-The `reliable_operation_service.py` acts as the main integration point for the Q01 reliability features.
+The reliable_operation_service.py module integrates
+the reliability mechanisms.
 
-Before a database write operation is completed, the service can perform the following steps:
+    Operation Request
+           |
+           v
+    Permission Verification
+           |
+           v
+    Input Validation
+           |
+           v
+    Automatic Database Backup
+           |
+           v
+    Begin Database Operation
+           |
+           v
+    Execute Business Logic
+           |
+           v
+    Create Audit Record
+           |
+           v
+    Commit Transaction
+           |
+           v
+    Return Success Response
 
-```text
-Check Permission
-      |
-      v
-Validate Input
-      |
-      v
-Create Backup
-      |
-      v
-Execute Database Operation
-      |
-      v
-Create Audit Log
-```
+If permission verification, validation or backup
+creation fails, the requested write is rejected.
 
-If the operation fails, the error recovery mechanism performs a rollback where possible and records the failed operation.
+If the database operation or its transactional audit
+logging fails, the transaction is rolled back.
 
----
+## 10. Database Layer
 
-### 4.4 Patient Management
+Database connectivity is managed through:
 
-The patient service manages patient information.
+    app/database/db.py
 
-The supported operations are:
+SQLite stores persistent application records.
 
-* Create patient
-* View patients
-* Update patient
-* Delete patient
+The primary database is:
 
-Patient input is checked using the validation service before database operations are performed.
+    database/hospital.db
 
----
+Main database entities include:
 
-### 4.5 Doctor Management
+- Users
+- Patients
+- Doctors
+- Doctor Working Hours
+- Appointments
+- Medical Records
+- Bills
+- Audit Logs
 
-The doctor service manages information about doctors.
+Foreign key relationships maintain referential
+integrity between related entities.
 
-The supported operations are:
+## 11. Appointment Scheduling Architecture
 
-* Create doctor
-* View doctors
-* Update doctor
-* Delete doctor
+The appointment scheduling mechanism uses doctor
+working hours and existing appointment records.
 
-Doctor data is validated before it is stored in the database.
+Responsibilities include:
 
----
+- Doctor availability verification.
+- Appointment slot generation.
+- Appointment duration management.
+- Prevention of overlapping appointments.
+- Appointment status management.
 
-### 4.6 Appointment Management
+## 12. Billing Architecture
 
-The appointment service manages appointments between patients and doctors.
+The billing module supports:
 
-An appointment contains information such as:
+- Patient bill generation.
+- Pending and Paid payment statuses.
+- Billing statistics.
+- Printable invoices.
+- Browser-based PDF export.
 
-* Patient
-* Doctor
-* Appointment date
-* Appointment time
-* Reason
-* Status
+The application records payment information manually
+and does not integrate an online payment gateway.
 
-Foreign key constraints are enabled in SQLite so that appointments cannot reference invalid patients or doctors.
+## 13. Security Architecture
 
----
+The application implements:
 
-### 4.7 Medical Records
+- Password hashing.
+- Session-based authentication.
+- Role-based authorization.
+- CSRF protection.
+- Parameterized SQL queries.
+- Input validation.
+- Restricted database backup permissions.
+- Environment-based secret key configuration.
 
-The medical record service manages patient medical records.
+The system is designed for academic demonstration
+and is not certified for production healthcare use.
 
-A medical record contains information such as:
+## 14. Testing Architecture
 
-* Patient
-* Doctor
-* Diagnosis
-* Prescription
-* Notes
-* Record date
+Automated tests are located in tests/.
 
-Access to medical record operations can be controlled using the role service.
+The testing strategy includes:
 
----
+- CRUD testing.
+- Appointment scheduling testing.
+- Doctor working hours testing.
+- Duplicate patient testing.
+- Reliability testing.
+- Simulated failure testing.
+- Transaction rollback verification.
+- Permission verification.
 
-### 4.8 Billing
+Dedicated reliability tests use temporary databases
+for isolated failure testing.
 
-The bill service manages basic patient billing information.
+## 15. Final Quality Verification
 
-A bill contains:
+| Quality Goal | Tests Passed |
+|--------------|--------------|
+| Automatic Backup | 4/4 |
+| Audit Logging | 2/2 |
+| Input Validation | 7/7 |
+| Error Recovery | 2/2 |
+| Role-Based Access | 4/4 |
 
-* Patient
-* Amount
-* Payment status
-* Bill date
+Final recorded automated testing results:
 
-The validation service checks the billing information before it is stored.
+- Total tests: 45
+- Passed tests: 45
+- Failed tests: 0
+- Test pass rate: 100%
+- Summed test duration: 6.09 seconds
 
-For example, a negative bill amount is rejected by the validation layer.
+These results represent the recorded testing scope,
+not a guarantee of defect-free software.
 
----
+## 16. Statistical Quality Control
 
-### 4.9 User Management
+The SQC analysis program is located at:
 
-The user service manages application users.
+    sqc/quality_analysis.py
 
-Each user has:
+It processes Pytest XML reports and generates:
 
-* Username
-* Password hash
-* Role
-* Account status
-* Creation date
+- Quality metrics.
+- Test distribution graphs.
+- Module-wise performance graphs.
+- Reliability verification graphs.
+- Pareto analysis when unsuccessful tests exist.
 
-The available roles in the current implementation are:
+## 17. Architectural Limitations
 
-* Admin
-* Doctor
-* Staff
+- SQLite is intended for the current academic scope.
+- Backup retention is not automated.
+- Off-site disaster recovery is not implemented.
+- Online payment processing is not implemented.
+- Production-grade healthcare security and privacy
+  compliance require additional assessment.
 
-The role service checks whether a user has permission to perform a particular operation.
+## 18. Conclusion
 
----
+MediCare HMS uses a modular web-based architecture
+that integrates hospital management operations with
+software reliability mechanisms.
 
-## 5. Database
-
-SQLite3 is used because the project is a desktop based academic application and does not require a separate database server.
-
-The database currently contains the following tables:
-
-```text
-users
-patients
-doctors
-appointments
-medical_records
-bills
-audit_logs
-```
-
-The database connection enables SQLite foreign key support.
-
-This helps maintain relationships between patients, doctors, appointments and medical records.
-
----
-
-## 6. Q01 Reliability Features
-
-### 6.1 Automatic Backup
-
-The backup service creates a copy of the SQLite database before important write operations.
-
-The backups are stored in the project's `backups` directory.
-
-Example:
-
-```text
-backups/
-    hospital_backup_YYYYMMDD_HHMMSS.db
-```
-
-The timestamp helps identify when each backup was created.
-
-The backup service also provides functions to list and restore available backups.
-
----
-
-### 6.2 Audit Log
-
-The audit service records important database operations.
-
-An audit record can contain:
-
-```text
-User ID
-Action
-Module
-Record ID
-Description
-Date/Time
-```
-
-Both successful and failed operations can be recorded.
-
-The audit logs are stored in the `audit_logs` table.
-
-This provides traceability and helps identify what operation was performed.
-
----
-
-### 6.3 Input Validation
-
-Input validation is performed before data is written to the database.
-
-The validation service contains separate validation functions for the main modules.
-
-Examples include:
-
-* Required fields
-* Patient age range
-* Phone number format
-* Doctor email format
-* Bill amount validation
-* User role validation
-
-Invalid input is rejected before the database operation is executed.
-
-For example:
-
-```text
-Bill Amount = -500
-
-        |
-        v
-
-Input Validation
-
-        |
-        v
-
-Validation Failed
-
-        |
-        v
-
-Database Operation Stopped
-```
-
----
-
-### 6.4 Error Recovery
-
-Database operations are executed through the error recovery service.
-
-If an exception occurs:
-
-```text
-Database Operation
-        |
-        v
-     Exception
-        |
-        v
-     Rollback
-        |
-        v
-Return Error Information
-```
-
-The purpose is to prevent partially completed database operations and provide a controlled error response.
-
----
-
-### 6.5 User Roles
-
-The role service provides role-based permission checking.
-
-The current roles are:
-
-| Role   | General Access                                |
-| ------ | --------------------------------------------- |
-| Admin  | Full system access                            |
-| Doctor | Patient and medical record related operations |
-| Staff  | Operational hospital management functions     |
-
-The permission check is performed before a protected database operation.
-
-If the user does not have the required permission, the operation is stopped.
-
----
-
-## 7. Database Operation Flow
-
-The general reliable operation flow is:
-
-```text
-User Request
-     |
-     v
-Check User Permission
-     |
-     v
-Validate Input
-     |
-     v
-Create Database Backup
-     |
-     v
-Execute Database Operation
-     |
-     +----------------------+
-     |                      |
-   Success                 Error
-     |                      |
-     v                      v
-Commit                  Rollback
-     |                      |
-     v                      v
-Create Audit Log       Failed Audit Log
-     |                      |
-     +----------+-----------+
-                |
-                v
-          Return Result
-```
-
-This flow combines the Q01 features with the normal database operation instead of treating reliability as a separate part of the system.
-
----
-
-## 8. Project Structure
-
-The main project structure is:
-
-```text
-BBAT104_TQM_AU-24-7632/
-│
-├── app/
-│   ├── database/
-│   │   └── db.py
-│   │
-│   ├── models/
-│   │
-│   └── services/
-│       ├── patient_service.py
-│       ├── doctor_service.py
-│       ├── appointment_service.py
-│       ├── medical_record_service.py
-│       ├── bill_service.py
-│       ├── user_service.py
-│       │
-│       ├── backup_service.py
-│       ├── audit_service.py
-│       ├── validation_service.py
-│       ├── error_recovery_service.py
-│       ├── role_service.py
-│       └── reliable_operation_service.py
-│
-├── database/
-│   └── hospital.db
-│
-├── backups/
-│
-├── docs/
-│   ├── ARCHITECTURE.md
-│   ├── DATABASE_DESIGN.md
-│   ├── SRS.md
-│   └── USER_MANUAL.md
-│
-├── tests/
-│   ├── test_crud.py
-│   └── test_q01_reliability.py
-│
-├── README.md
-└── .gitignore
-```
-
----
-
-## 9. TQM Integration
-
-The architecture supports the TQM requirements of the project.
-
-The system provides data and evidence that can later be used for:
-
-* Defect logging
-* Checksheets
-* FMEA
-* Pareto analysis
-* Fishbone analysis
-* PDCA
-
-The reliability features also support important TQM principles such as:
-
-* Error Prevention
-* Fact-Based Decision Making
-* Process-Centric Approach
-* Continuous Improvement
-
-For example, audit logs and test results provide factual information that can be used during quality analysis.
-
----
-
-## 10. Testing
-
-The project includes automated tests for CRUD operations and Q01 reliability features.
-
-The Q01 reliability test suite checks:
-
-* Input validation
-* Bill validation
-* User role permissions
-* Database backups
-* Audit logs
-* Error recovery and rollback
-
-The current Q01 regression test result is:
-
-```text
-12 tests passed
-0 tests failed
-```
-
-This provides evidence that the implemented reliability features are working with the current service layer.
-
----
-
-## 11. Future Development
-
-The next stages of the project will focus on completing the desktop interface and the remaining TQM analysis activities.
-
-These include:
-
-* CustomTkinter based GUI
-* SIPOC analysis
-* FMEA and RPN calculation
-* Defect logging
-* Pareto analysis
-* Fishbone analysis
-* Checksheets
-* PDCA based improvement
-
-Any major architecture changes made during development will be documented in the repository.
-
----
-
-## 12. Summary
-
-The Hospital Management System uses a simple layered architecture consisting of the user interface, service layer, reliability layer and SQLite database.
-
-The Q01 reliability features are integrated into the database operation process.
-
-Input validation helps prevent incorrect data, user roles restrict unauthorized operations, automatic backups reduce data-loss risk, error recovery handles failed transactions, and audit logging provides traceability.
-
-This architecture keeps the project simple enough for the academic requirements while providing clear evidence of the assigned TQM quality goal: **Improve Reliability**.
+The architecture supports maintainability, data
+integrity, controlled access, error recovery and
+measurable quality verification.

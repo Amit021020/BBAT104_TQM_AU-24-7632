@@ -1,0 +1,6 @@
+Quality Goal,Expected Tests,Collected Tests,Passed,Unsuccessful,Skipped,Verification Rate (%),Verification
+Q01.1 Automatic Backup,4,4,4,0,0,100.0,Verified
+Q01.2 Audit Logging,2,2,2,0,0,100.0,Verified
+Q01.3 Input Validation,7,7,7,0,0,100.0,Verified
+Q01.4 Error Recovery,2,2,2,0,0,100.0,Verified
+Q01.5 Role-Based Access,4,4,4,0,0,100.0,Verified

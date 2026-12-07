@@ -50,4 +50,5 @@ tests/test_reliability_hardening.py::test_doctor_billing_restriction PASSED [ 95
 tests/test_reliability_hardening.py::test_staff_admin_restriction PASSED [ 97%]
 tests/test_reliability_hardening.py::test_unauthorized_operation PASSED  [100%]
 
-============================== 45 passed in 6.96s ==============================
+- generated xml file: /mnt/storage/Projects/BBAT104_TQM_AU-24-7632/sqc/test_results.xml -
+============================== 45 passed in 7.26s ==============================

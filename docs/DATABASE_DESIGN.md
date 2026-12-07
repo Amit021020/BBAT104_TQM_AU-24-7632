@@ -1,369 +1,561 @@
-# Database Design
 
-## 1. Introduction
+# Database Design — MediCare HMS
 
-The Hospital Management System will use SQLite as its database.
+## 1. Project Information
 
-The database will store information related to patients, doctors, appointments, medical records, bills, users and system activities.
+- Project Name: MediCare HMS
+- Developer: Amit Suyal
+- Roll Number: AU-24-7632
+- Subject: BBAT104 — Total Quality Management
+- Quality Attribute: Q01 — Reliability
+- Database Management System: SQLite
+- Application Framework: Flask
+- Target Version: 1.0.0
+
+## 2. Introduction
+
+MediCare HMS uses SQLite as its relational database
+management system to store and manage hospital data.
+
+SQLite provides persistent relational storage without
+requiring a separate database server.
+
+The database design focuses on data integrity,
+reliability, maintainability, transaction consistency
+and controlled access to hospital information.
+
+## 3. Database Objectives
 
-The main purpose of the database is to keep the data organized and reduce problems such as duplicate records, missing information and incorrect entries.
+- Store hospital information systematically.
+- Maintain relationships between entities.
+- Prevent duplicate patient and doctor codes.
+- Support doctor availability management.
+- Support appointment scheduling.
+- Maintain patient medical history.
+- Manage billing information.
+- Maintain operation traceability.
+- Support automatic backup and error recovery.
+- Maintain database consistency.
+
+## 4. Database Configuration
+
+| Parameter | Description |
+|-----------|-------------|
+| Database Engine | SQLite |
+| Database File | hospital.db |
+| Database Location | database/hospital.db |
+| Connectivity | Python sqlite3 |
+| Database Access | app/database/db.py |
+| Total Application Tables | 8 |
+| Primary Key Strategy | Auto-incrementing integers |
+| Backup Mechanism | SQLite Backup API |
+
+## 5. Database Tables
+
+| No. | Table Name | Purpose |
+|-----|------------|---------|
+| 1 | users | Authentication and user roles |
+| 2 | patients | Patient information |
+| 3 | doctors | Doctor information |
+| 4 | doctor_working_hours | Doctor weekly availability |
+| 5 | appointments | Appointment scheduling |
+| 6 | medical_records | Patient medical history |
+| 7 | bills | Billing and payment records |
+| 8 | audit_logs | System operation traceability |
 
-SQLite is being used because the project is a desktop application and SQLite is simple to set up and does not require a separate database server.
+## 6. Detailed Table Design
 
----
+### 6.1 Users Table
 
-## 2. Database Tables
+Table Name: users
 
-The system will have the following main tables:
+Purpose: Stores user authentication information,
+account status and assigned roles.
 
-1. users
-2. patients
-3. doctors
-4. appointments
-5. medical_records
-6. bills
-7. audit_logs
+| Column | Data Type | Constraints |
+|--------|-----------|-------------|
+| id | INTEGER | Primary Key, Auto Increment |
+| username | TEXT | NOT NULL, UNIQUE |
+| password_hash | TEXT | NOT NULL |
+| role | TEXT | NOT NULL |
+| created_at | TEXT | NOT NULL |
+| is_active | INTEGER | NOT NULL, DEFAULT 1 |
 
-Each table has a specific purpose and the tables are connected using primary keys and foreign keys where required.
+Supported application roles:
 
----
+- Admin
+- Doctor
+- Staff
 
-## 3. users
+Passwords are stored as password hashes rather than
+plain-text passwords.
 
-This table stores the users who can access the hospital management system.
+Role validation is managed by the application layer.
 
-| Column        | Type    | Description                         |
-| ------------- | ------- | ----------------------------------- |
-| id            | INTEGER | Primary key                         |
-| username      | TEXT    | Login username                      |
-| password_hash | TEXT    | Hashed password                     |
-| role          | TEXT    | User role                           |
-| created_at    | TEXT    | Account creation date               |
-| is_active     | INTEGER | Shows whether the account is active |
+### 6.2 Patients Table
 
-### Roles
+Table Name: patients
 
-The main roles are:
+Purpose: Stores patient registration and personal
+information.
 
-* Administrator
-* Doctor
-* Receptionist
+| Column | Data Type | Constraints |
+|--------|-----------|-------------|
+| id | INTEGER | Primary Key, Auto Increment |
+| patient_code | TEXT | NOT NULL, UNIQUE |
+| name | TEXT | NOT NULL |
+| age | INTEGER | NOT NULL |
+| gender | TEXT | NOT NULL |
+| blood_group | TEXT | Nullable |
+| phone | TEXT | Nullable |
+| address | TEXT | Nullable |
+| emergency_contact | TEXT | Nullable |
+| created_at | TEXT | NOT NULL |
 
-The role will be used for access control so that users only get access to the functions they are allowed to use.
+The unique patient code provides a distinct identifier
+for each registered patient.
 
----
+Additional patient information validation is performed
+by the application service layer.
 
-## 4. patients
+### 6.3 Doctors Table
 
-This table stores the basic information of patients.
+Table Name: doctors
 
-| Column            | Type    | Description                        |
-| ----------------- | ------- | ---------------------------------- |
-| id                | INTEGER | Primary key                        |
-| patient_code      | TEXT    | Unique patient identification code |
-| name              | TEXT    | Patient name                       |
-| age               | INTEGER | Patient age                        |
-| gender            | TEXT    | Patient gender                     |
-| blood_group       | TEXT    | Blood group                        |
-| phone             | TEXT    | Contact number                     |
-| address           | TEXT    | Patient address                    |
-| emergency_contact | TEXT    | Emergency contact number           |
-| created_at        | TEXT    | Date the patient was added         |
+Purpose: Stores doctor information, specialization
+and department details.
 
-The patient_code will help identify patients and will also help prevent duplicate patient records.
+| Column | Data Type | Constraints |
+|--------|-----------|-------------|
+| id | INTEGER | Primary Key, Auto Increment |
+| doctor_code | TEXT | NOT NULL, UNIQUE |
+| name | TEXT | NOT NULL |
+| specialization | TEXT | NOT NULL |
+| department | TEXT | NOT NULL |
+| phone | TEXT | Nullable |
+| email | TEXT | Nullable |
+| created_at | TEXT | NOT NULL |
 
----
+Each doctor is identified using a unique doctor code.
 
-## 5. doctors
+### 6.4 Doctor Working Hours Table
 
-This table stores information about doctors working in the hospital.
+Table Name: doctor_working_hours
 
-| Column         | Type    | Description                       |
-| -------------- | ------- | --------------------------------- |
-| id             | INTEGER | Primary key                       |
-| doctor_code    | TEXT    | Unique doctor identification code |
-| name           | TEXT    | Doctor name                       |
-| specialization | TEXT    | Doctor specialization             |
-| department     | TEXT    | Hospital department               |
-| phone          | TEXT    | Contact number                    |
-| email          | TEXT    | Email address                     |
-| created_at     | TEXT    | Date the doctor was added         |
+Purpose: Stores the weekly availability schedule
+of registered doctors.
 
-The doctor_code will be used to uniquely identify doctors.
+| Column | Data Type | Constraints |
+|--------|-----------|-------------|
+| id | INTEGER | Primary Key, Auto Increment |
+| doctor_id | INTEGER | NOT NULL, Foreign Key |
+| day_of_week | INTEGER | NOT NULL, CHECK 0 to 6 |
+| start_time | TEXT | NOT NULL |
+| end_time | TEXT | NOT NULL |
+| is_active | INTEGER | NOT NULL, DEFAULT 1, CHECK 0 or 1 |
 
----
+Foreign Key:
 
-## 6. appointments
+- doctor_id references doctors(id).
 
-This table stores appointments between patients and doctors.
+Additional Constraints:
 
-| Column           | Type    | Description                      |
-| ---------------- | ------- | -------------------------------- |
-| id               | INTEGER | Primary key                      |
-| patient_id       | INTEGER | ID of the patient                |
-| doctor_id        | INTEGER | ID of the doctor                 |
-| appointment_date | TEXT    | Appointment date                 |
-| appointment_time | TEXT    | Appointment time                 |
-| reason           | TEXT    | Reason for appointment           |
-| status           | TEXT    | Appointment status               |
-| created_at       | TEXT    | Date the appointment was created |
+- UNIQUE (doctor_id, day_of_week)
+- CHECK (start_time < end_time)
+- ON DELETE RESTRICT
 
-### Foreign Keys
+The composite unique constraint prevents multiple
+working-hour records for the same doctor and weekday.
 
-* patient_id references patients.id
-* doctor_id references doctors.id
+The start time must be earlier than the end time.
 
-The appointment table connects a patient with a doctor.
+The active status determines whether the schedule
+is available for appointment scheduling.
 
----
+### 6.5 Appointments Table
 
-## 7. medical_records
+Table Name: appointments
 
-This table stores the medical information created during patient treatment.
+Purpose: Stores appointment bookings between
+patients and doctors.
 
-| Column       | Type    | Description                |
-| ------------ | ------- | -------------------------- |
-| id           | INTEGER | Primary key                |
-| patient_id   | INTEGER | ID of the patient          |
-| doctor_id    | INTEGER | ID of the doctor           |
-| diagnosis    | TEXT    | Patient diagnosis          |
-| prescription | TEXT    | Prescribed medicines       |
-| notes        | TEXT    | Additional medical notes   |
-| record_date  | TEXT    | Date of the medical record |
+| Column | Data Type | Constraints |
+|--------|-----------|-------------|
+| id | INTEGER | Primary Key, Auto Increment |
+| patient_id | INTEGER | NOT NULL, Foreign Key |
+| doctor_id | INTEGER | NOT NULL, Foreign Key |
+| appointment_date | TEXT | NOT NULL |
+| appointment_time | TEXT | NOT NULL |
+| reason | TEXT | Nullable |
+| status | TEXT | NOT NULL, DEFAULT Scheduled |
+| created_at | TEXT | NOT NULL |
+| duration_minutes | INTEGER | NOT NULL, DEFAULT 30, CHECK 30 or 60 |
 
-### Foreign Keys
+Foreign Keys:
 
-* patient_id references patients.id
-* doctor_id references doctors.id
+- patient_id references patients(id).
+- doctor_id references doctors(id).
 
-A patient can have multiple medical records over time.
+Supported application appointment statuses:
 
----
+- Scheduled
+- In Progress
+- Completed
+- Cancelled
 
-## 8. bills
+Supported appointment durations:
 
-This table stores billing information for patients.
+- 30 minutes
+- 60 minutes
 
-| Column         | Type    | Description       |
-| -------------- | ------- | ----------------- |
-| id             | INTEGER | Primary key       |
-| patient_id     | INTEGER | ID of the patient |
-| amount         | REAL    | Bill amount       |
-| payment_status | TEXT    | Payment status    |
-| bill_date      | TEXT    | Date of the bill  |
+The appointment service validates doctor availability
+and checks for overlapping appointments.
 
-### Foreign Key
+Appointment status restrictions and overlap prevention
+are managed by the application layer.
 
-* patient_id references patients.id
+### 6.6 Medical Records Table
 
-A patient can have multiple bills.
+Table Name: medical_records
 
----
+Purpose: Stores patient diagnosis, prescription
+and consultation history.
 
-## 9. audit_logs
+| Column | Data Type | Constraints |
+|--------|-----------|-------------|
+| id | INTEGER | Primary Key, Auto Increment |
+| patient_id | INTEGER | NOT NULL, Foreign Key |
+| doctor_id | INTEGER | NOT NULL, Foreign Key |
+| diagnosis | TEXT | NOT NULL |
+| prescription | TEXT | Nullable |
+| notes | TEXT | Nullable |
+| record_date | TEXT | NOT NULL |
 
-This table is used to keep a record of important actions performed in the system.
+Foreign Keys:
 
-| Column      | Type    | Description                   |
-| ----------- | ------- | ----------------------------- |
-| id          | INTEGER | Primary key                   |
-| user_id     | INTEGER | User who performed the action |
-| action      | TEXT    | Action performed              |
-| module      | TEXT    | Module where action happened  |
-| record_id   | INTEGER | ID of affected record         |
-| description | TEXT    | Details of the action         |
-| timestamp   | TEXT    | Time of the action            |
+- patient_id references patients(id).
+- doctor_id references doctors(id).
 
-### Foreign Key
+A patient may have multiple medical records.
 
-* user_id references users.id
+A doctor may create multiple medical records.
 
-Examples of actions that can be stored:
+Medical records are associated directly with patients
+and doctors rather than individual appointment IDs.
 
-* Patient created
-* Patient updated
-* Patient deleted
-* Appointment created
-* Medical record updated
-* Bill created
-* User login
+### 6.7 Bills Table
 
-The audit log will be useful for checking what happened when a problem occurs.
+Table Name: bills
 
----
+Purpose: Stores patient billing information and
+payment status.
 
-## 10. DESIGN AND ER DIAGRAM
+| Column | Data Type | Constraints |
+|--------|-----------|-------------|
+| id | INTEGER | Primary Key, Auto Increment |
+| patient_id | INTEGER | NOT NULL, Foreign Key |
+| amount | REAL | NOT NULL |
+| payment_status | TEXT | NOT NULL, DEFAULT Pending |
+| bill_date | TEXT | NOT NULL |
 
-![Database Design](./assets/database-design.png)
-![ER Diagram](./assets/ER-diagram.png)
+Foreign Key:
 
-More specifically:
+- patient_id references patients(id).
 
-* One user can create many audit log entries.
-* One patient can have many appointments.
-* One doctor can have many appointments.
-* One patient can have many medical records.
-* One doctor can create many medical records.
-* One patient can have many bills.
+Supported application payment statuses:
 
----
+- Pending
+- Paid
 
-## 11. Primary Keys
+The application validation layer rejects invalid,
+negative and unsupported billing amounts.
 
-Every main table will have an `id` column as its primary key.
+Payment status validation is performed by the
+application service layer.
 
-Primary keys are used to uniquely identify records.
+Printable invoices are generated using existing
+billing and patient records.
 
-For example:
+The system does not process online payments.
 
-```text
-patients
-id = 1
-id = 2
-id = 3
-```
+### 6.8 Audit Logs Table
 
-The patient_code will also be used as a meaningful identifier for patients.
+Table Name: audit_logs
 
----
+Purpose: Maintains traceability of system operations.
 
-## 12. Foreign Keys
+| Column | Data Type | Constraints |
+|--------|-----------|-------------|
+| id | INTEGER | Primary Key, Auto Increment |
+| user_id | INTEGER | Nullable, Foreign Key |
+| action | TEXT | NOT NULL |
+| module | TEXT | NOT NULL |
+| record_id | INTEGER | Nullable |
+| description | TEXT | Nullable |
+| timestamp | TEXT | NOT NULL |
 
-Foreign keys are used to connect related tables.
+Foreign Key:
 
-Examples:
+- user_id references users(id).
 
-```text
-appointments.patient_id -> patients.id
+Examples of recorded actions:
 
-appointments.doctor_id -> doctors.id
+- CREATE
+- UPDATE
+- DELETE
+- FAILED
+- BACKUP
 
-medical_records.patient_id -> patients.id
+The module identifies the application component
+associated with the recorded operation.
 
-medical_records.doctor_id -> doctors.id
+The record_id identifies the affected record.
 
-bills.patient_id -> patients.id
+Because record_id can refer to different tables,
+it does not have a direct database foreign key.
 
-audit_logs.user_id -> users.id
-```
+Successful supported database operations and their
+audit records are committed within the same transaction.
 
-This helps maintain relationships between records and reduces inconsistent data.
+## 7. Entity Relationships
 
----
+| Parent Table | Child Table | Relationship |
+|--------------|-------------|--------------|
+| users | audit_logs | One-to-Many |
+| patients | appointments | One-to-Many |
+| doctors | appointments | One-to-Many |
+| doctors | doctor_working_hours | One-to-Many |
+| patients | medical_records | One-to-Many |
+| doctors | medical_records | One-to-Many |
+| patients | bills | One-to-Many |
 
-## 13. Data Validation
+The users-to-audit_logs relationship is optional
+on the audit record side because user_id is nullable.
 
-The application will perform validation before storing data in the database.
+Patients and doctors participate in a many-to-many
+relationship through appointment records.
 
-Some examples are:
+## 8. Entity Relationship Diagram
 
-* Patient name should not be empty.
-* Patient age should contain a valid number.
-* Phone number should contain valid input.
-* Patient code should be unique.
-* Doctor code should be unique.
-* Required appointment fields should not be empty.
-* Bill amount should not be negative.
-* Invalid record IDs should not be accepted.
+    USERS
+      |
+      +------< AUDIT_LOGS
 
-Validation will be handled mainly in the application before database operations.
+    PATIENTS
+      |
+      +------< APPOINTMENTS >------ DOCTORS
+      |                               |
+      +------< MEDICAL_RECORDS >------+
+      |                               |
+      +------< BILLS                  |
+                                      |
+                       DOCTOR_WORKING_HOURS
+                                      ^
+                                      |
+                                   DOCTORS
 
----
+Each application table has an independent primary key.
 
-## 14. Duplicate Record Prevention
+Foreign keys establish relationships between
+dependent records and their parent entities.
 
-Duplicate patient records are one of the problems that this project is intended to reduce.
+## 9. Database Normalization
 
-The system will use unique patient codes and validation checks before creating a new patient.
+The database follows relational normalization
+principles to reduce unnecessary data duplication.
 
-For example, if a patient code already exists, the system should not create another patient using the same code.
+### First Normal Form (1NF)
 
-This supports the project's TQM goal of preventing record duplication.
+- Tables have primary keys.
+- Columns store individual field values.
+- Repeating appointment and medical records are
+  stored in separate tables.
 
----
+### Second Normal Form (2NF)
 
-## 15. Backup and Recovery
+- Each table uses a single-column primary key.
+- Non-key attributes describe the associated entity.
+- Patient and doctor information is stored separately
+  from appointments and medical records.
 
-The database will be stored as an SQLite database file.
+### Third Normal Form (3NF)
 
-The project will also include a backup mechanism as part of the reliability features.
+The design aims to minimize transitive dependencies
+by separating users, patients, doctors, appointments,
+medical records, bills and schedules.
 
-Before important database operations or at defined backup points, a copy of the database can be stored in the `backups` directory.
+Formal normalization verification would require
+a complete functional dependency analysis.
 
-If the main database becomes corrupted or an important problem occurs, the backup can be used for recovery.
+## 10. Database Integrity
 
-The exact backup process will be implemented during the development stage.
+### Entity Integrity
 
----
+Every application table contains an integer primary
+key that uniquely identifies its records.
 
-## 16. Audit and Reliability
+### Referential Integrity
 
-The database design also supports the assigned quality goal:
+Foreign keys maintain relationships between
+patients, doctors, users and dependent records.
 
-**Q01 - Improve Reliability**
+SQLite foreign key enforcement must be enabled
+on application database connections.
 
-The following features are connected to the database design:
+### Domain Integrity
 
-* Input Validation
-* Audit Log
-* Auto Backup
-* Error Recovery
-* User Roles
+Database-level constraints include:
 
-The database provides the persistent storage required for these features.
+- NOT NULL constraints.
+- UNIQUE constraints.
+- DEFAULT values.
+- CHECK constraints.
+- Primary keys.
+- Foreign keys.
 
-For example, audit logs help identify changes made to records, while backups provide a recovery option if database data is lost or damaged.
+### Application-Level Integrity
 
----
+Additional validation includes:
 
-## 17. Database Storage
+- Patient information validation.
+- Duplicate patient detection.
+- Appointment overlap prevention.
+- Appointment status validation.
+- Billing amount validation.
+- Payment status validation.
+- User role validation.
 
-The SQLite database file will be stored separately from the application source code.
+## 11. Database Indexing
 
-A possible project structure is:
+No explicitly created SQL indexes were present in
+the inspected database schema.
 
-```text
-BBAT104_TQM_AU-24-7632/
-|
-├── app/
-├── backups/
-├── database/
-│   └── hospital.db
-├── docs/
-├── logs/
-├── sqc/
-├── tests/
-└── README.md
-```
+SQLite automatically maintains internal indexes
+for applicable UNIQUE constraints, including:
 
-The actual database file will not be committed to GitHub. The database structure and initialization code will be stored in the project instead.
+- users.username
+- patients.patient_code
+- doctors.doctor_code
+- doctor_working_hours (doctor_id, day_of_week)
 
----
+INTEGER PRIMARY KEY columns use SQLite row identifiers.
 
-## 18. Future Changes
+Additional indexes may be introduced in future
+versions if query performance requires optimization.
 
-The database design may be modified during development if a requirement is found to be missing.
+## 12. Transaction Management
 
-Any changes should be documented and tested before being used in the final system.
+The system uses SQLite transactions to maintain
+database consistency.
 
-The main goal is to keep the database simple enough for the desktop application while maintaining proper relationships and data integrity.
+The reliable operation workflow performs:
 
----
+1. Permission verification.
+2. Input validation.
+3. Automatic database backup.
+4. Database operation.
+5. Transactional audit logging.
+6. Transaction commit.
 
-## 19. Summary
+If the database operation or transactional audit
+logging fails, the transaction is rolled back.
 
-The database is designed around the main functions of the Hospital Management System.
+Failed operations are logged separately when possible.
 
-The seven main tables are:
+## 13. Database Backup and Recovery
 
-* users
-* patients
-* doctors
-* appointments
-* medical_records
-* bills
-* audit_logs
+Automatic backups are created before supported
+database write operations.
 
-The design supports CRUD operations, user roles, input validation, audit logging, backup and recovery.
+The backup mechanism uses the SQLite Backup API
+rather than directly copying an active database file.
 
-It also provides the database foundation needed for the TQM activities and the Q01 reliability requirements of the project.
+Backup features include:
+
+- Unique backup filenames.
+- Automatic backup creation.
+- Manual administrator-triggered backups.
+- Backup integrity verification.
+- Restricted backup file permissions.
+- Maintenance-level database restoration.
+
+Backup restoration must be performed under
+controlled maintenance conditions.
+
+## 14. Database Security
+
+Database security mechanisms include:
+
+- Password hashing.
+- Role-based access control.
+- Parameterized SQL queries.
+- Input validation.
+- Restricted backup file permissions.
+- Transaction rollback.
+- Audit logging.
+
+Runtime database files and backups should not be
+committed to the public source code repository.
+
+Only fictional patient data should be used during
+academic demonstration.
+
+## 15. Reliability Quality Goal Verification
+
+| Quality Goal | Database Mechanism | Tests Passed |
+|--------------|--------------------|--------------|
+| Q01.1 Automatic Backup | SQLite Backup API | 4/4 |
+| Q01.2 Audit Logging | Transactional audit records | 2/2 |
+| Q01.3 Input Validation | Application validation and constraints | 7/7 |
+| Q01.4 Error Recovery | Transaction rollback | 2/2 |
+| Q01.5 Role-Based Access | Application permission verification | 4/4 |
+
+Final recorded automated test results:
+
+- Total tests: 45
+- Passed tests: 45
+- Failed tests: 0
+- Test errors: 0
+- Skipped tests: 0
+- Test pass rate: 100%
+
+## 16. Database Limitations
+
+- SQLite is used for the current academic scope.
+- Billing amounts use REAL rather than integer
+  minor currency units.
+- Some business rules are enforced by application
+  validation rather than database constraints.
+- No additional explicit performance indexes
+  were present in the inspected schema.
+- Backup retention is not automated.
+- Off-site disaster recovery is not implemented.
+- Production healthcare deployment requires
+  additional security and privacy assessment.
+
+## 17. Future Improvements
+
+- Migration to PostgreSQL for larger deployments.
+- Additional query performance indexes.
+- Automated backup retention.
+- Encrypted backup storage.
+- Off-site disaster recovery.
+- Stronger database-level business constraints.
+- Improved financial data representation.
+- Expanded database monitoring.
+
+## 18. Conclusion
+
+The MediCare HMS database provides structured
+relational storage for hospital management operations.
+
+The database consists of eight application tables
+connected through primary and foreign keys.
+
+Database constraints, application validation,
+transaction management, automatic backups and audit
+logging support the assigned Q01 reliability goals.
+
+All five reliability goals passed their defined
+automated verification criteria in the final
+recorded test execution.
