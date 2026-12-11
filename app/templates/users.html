@@ -1,0 +1,459 @@
+
+{% extends "base.html" %}
+
+{% block title %}User Management | MediCare HMS{% endblock %}
+
+{% block page_heading %}User Management{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid p-0">
+
+    <div class="d-flex justify-content-between
+                align-items-center mb-4">
+
+        <div>
+            <h4>Manage User Accounts</h4>
+            <p class="text-muted mb-0">
+                Create and manage Doctor and Staff accounts.
+            </p>
+        </div>
+
+        <button class="btn btn-primary"
+                data-bs-toggle="modal"
+                data-bs-target="#createUserModal">
+            <i class="bi bi-person-plus"></i>
+            Create User
+        </button>
+
+    </div>
+
+    <!-- Account Summary -->
+
+    <div class="row g-3 mb-4">
+
+        {% for role, icon in [
+            ('Admin', 'shield-lock'),
+            ('Doctor', 'heart-pulse'),
+            ('Staff', 'people')
+        ] %}
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+
+                    <div class="text-primary mb-2">
+                        <i class="bi bi-{{ icon }} fs-3"></i>
+                    </div>
+
+                    <h6 class="text-muted">{{ role }} Accounts</h6>
+
+                    <h3 class="mb-0">
+                        {{ users | selectattr(
+                            'role', 'equalto', role
+                        ) | list | length }}
+                    </h3>
+
+                </div>
+            </div>
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <!-- Users Table -->
+
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-white py-3">
+            <h6 class="mb-0">
+                <i class="bi bi-people"></i>
+                Registered Users
+            </h6>
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Username</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Password Status</th>
+                        <th>Created At</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                {% for user in users %}
+
+                    <tr>
+
+                        <td>{{ user.id }}</td>
+
+                        <td class="fw-semibold">
+                            {{ user.username }}
+                        </td>
+
+                        <td>
+                            {% if user.role == 'Admin' %}
+                                <span class="badge bg-danger">
+                                    Admin
+                                </span>
+                            {% elif user.role == 'Doctor' %}
+                                <span class="badge bg-primary">
+                                    Doctor
+                                </span>
+                            {% else %}
+                                <span class="badge bg-info text-dark">
+                                    Staff
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if user.is_active %}
+                                <span class="badge bg-success">
+                                    Active
+                                </span>
+                            {% else %}
+                                <span class="badge bg-secondary">
+                                    Inactive
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if user.must_change_password %}
+                                <span class="badge bg-warning text-dark">
+                                    Change Required
+                                </span>
+                            {% else %}
+                                <span class="badge bg-success">
+                                    No Change Required
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {{ user.created_at }}
+                        </td>
+
+                        <td>
+
+                            {% if user.role in ('Doctor', 'Staff') %}
+
+                            <div class="d-flex gap-2">
+
+                                <button
+                                    class="btn btn-sm btn-outline-primary"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#resetModal{{ user.id }}"
+                                    title="Reset Password">
+
+                                    <i class="bi bi-key"></i>
+
+                                </button>
+
+                                <form
+                                    method="POST"
+                                    action="{{ url_for(
+                                        'update_account_status',
+                                        user_id=user.id
+                                    ) }}"
+                                    onsubmit="return confirm(
+                                        'Are you sure you want to change this account status?'
+                                    );">
+
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           value="{{ csrf_token() }}">
+
+                                    <input type="hidden"
+                                           name="is_active"
+                                           value="{{ 0 if user.is_active else 1 }}">
+
+                                    {% if user.is_active %}
+
+                                    <button
+                                        class="btn btn-sm btn-outline-danger"
+                                        title="Deactivate Account">
+
+                                        <i class="bi bi-person-x"></i>
+
+                                    </button>
+
+                                    {% else %}
+
+                                    <button
+                                        class="btn btn-sm btn-outline-success"
+                                        title="Activate Account">
+
+                                        <i class="bi bi-person-check"></i>
+
+                                    </button>
+
+                                    {% endif %}
+
+                                </form>
+
+                            </div>
+
+                            {% else %}
+
+                            <span class="text-muted small">
+                                Protected Account
+                            </span>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+                        <td colspan="7"
+                            class="text-center text-muted py-4">
+                            No user accounts found.
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- Create User Modal -->
+
+<div class="modal fade"
+     id="createUserModal"
+     tabindex="-1"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content">
+
+            <form method="POST"
+                  action="{{ url_for('create_user_account') }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title">
+                        Create User Account
+                    </h5>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal">
+                    </button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            Username
+                        </label>
+
+                        <input type="text"
+                               name="username"
+                               class="form-control"
+                               minlength="3"
+                               maxlength="50"
+                               pattern="[a-zA-Z0-9_.\-]{3,50}"
+                               placeholder="Enter username"
+                               autocomplete="off"
+                               required>
+
+                    </div>
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            Assign Role
+                        </label>
+
+                        <select name="role"
+                                class="form-select"
+                                required>
+
+                            <option value="">Select Role</option>
+                            <option value="Doctor">Doctor</option>
+                            <option value="Staff">Staff</option>
+
+                        </select>
+
+                    </div>
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            Temporary Password
+                        </label>
+
+                        <input type="password"
+                               name="password"
+                               class="form-control"
+                               minlength="8"
+                               maxlength="128"
+                               autocomplete="new-password"
+                               required>
+
+                        <small class="text-muted">
+                            Minimum 8 characters.
+                        </small>
+
+                    </div>
+
+                    <div class="alert alert-info mb-0">
+
+                        <i class="bi bi-info-circle"></i>
+
+                        The user must change this temporary
+                        password after their first login.
+
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button type="submit"
+                            class="btn btn-primary">
+                        Create Account
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- Password Reset Modals -->
+
+{% for user in users %}
+
+{% if user.role in ('Doctor', 'Staff') %}
+
+<div class="modal fade"
+     id="resetModal{{ user.id }}"
+     tabindex="-1"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content">
+
+            <form method="POST"
+                  action="{{ url_for(
+                      'reset_account_password',
+                      user_id=user.id
+                  ) }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title">
+                        Reset Password
+                    </h5>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal">
+                    </button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <p>
+                        Reset password for
+                        <strong>{{ user.username }}</strong>.
+                    </p>
+
+                    <label class="form-label">
+                        New Temporary Password
+                    </label>
+
+                    <input type="password"
+                           name="temporary_password"
+                           class="form-control"
+                           minlength="8"
+                           maxlength="128"
+                           autocomplete="new-password"
+                           required>
+
+                    <div class="alert alert-warning mt-3 mb-0">
+
+                        The user will be required to change
+                        this password on their next login.
+
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button type="submit"
+                            class="btn btn-primary">
+                        Reset Password
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endif %}
+
+{% endfor %}
+
+{% endblock %}

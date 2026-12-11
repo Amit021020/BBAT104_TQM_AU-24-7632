@@ -37,7 +37,7 @@
             <i class="bi bi-hospital"></i>
             <span>MediCare HMS</span>
         </div>
-
+        {% if not session.get('must_change_password') %}
         <div class="sidebar-label">MAIN MENU</div>
 
         <nav class="sidebar-nav">
@@ -106,9 +106,18 @@
             </a>
 
             {% endif %}
-
+            
             {% if session.get('role') == 'Admin' %}
+            <a href="{{ url_for('manage_users') }}"
+            class="nav-link-custom
+            {% if request.endpoint == 'manage_users' %}
+                active
+            {% endif %}">
 
+                <i class="bi bi-person-gear"></i>
+                <span>User Management</span>
+
+            </a>
             <a href="{{ url_for('reliability_dashboard') }}"
             class="nav-link-custom
             {% if request.endpoint in (
@@ -130,7 +139,7 @@
 
 
         </nav>
-
+        {% endif %}
         <div class="sidebar-footer">
             <div class="small mb-2">
                 <i class="bi bi-person-circle"></i>
@@ -140,7 +149,13 @@
             <div class="small text-white-50 mb-3">
                 {{ session.get('role', '') }}
             </div>
+            <a href="{{ url_for('change_password') }}"
+            class="btn btn-outline-light btn-sm w-100 mb-2">
 
+                <i class="bi bi-key"></i>
+                Change Password
+
+            </a>
             <form action="{{ url_for('logout') }}"
                   method="POST">
 

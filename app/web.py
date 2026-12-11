@@ -123,8 +123,77 @@ def admin_required(view):
 
     return wrapped_view
 
+
 @app.before_request
 def load_current_user():
+
+    if "user_id" not in session:
+        return
+
+    conn = get_connection()
+
+    try:
+        user = conn.execute(
+            """
+            SELECT id,
+                   username,
+                   role,
+                   is_active,
+                   must_change_password,
+                   session_version
+            FROM users
+            WHERE id = ?
+            """,
+            (session["user_id"],),
+        ).fetchone()
+
+    finally:
+        conn.close()
+
+    # Reject deleted or inactive accounts
+    if user is None or not user["is_active"]:
+
+        session.clear()
+
+        flash(
+            "Your account is unavailable. Contact the administrator.",
+            "danger",
+        )
+
+        return redirect(url_for("login"))
+
+    # Reject expired or invalidated sessions
+    if session.get("session_version") != user["session_version"]:
+
+        session.clear()
+
+        flash(
+            "Your session has expired. Please log in again.",
+            "warning",
+        )
+
+        return redirect(url_for("login"))
+
+    # Refresh authenticated user information
+    session["username"] = user["username"]
+    session["role"] = user["role"]
+    session["must_change_password"] = user["must_change_password"]
+
+    # Enforce mandatory password change
+    if user["must_change_password"]:
+
+        allowed_endpoints = {
+            "change_password",
+            "logout",
+            "static",
+        }
+
+        if request.endpoint not in allowed_endpoints:
+
+            return redirect(
+                url_for("change_password")
+            )
+
     if "user_id" not in session:
         return
 
@@ -151,8 +220,63 @@ def load_current_user():
         conn.close()
 
 
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
+
+    if "user_id" in session:
+
+        if session.get("must_change_password"):
+            return redirect(url_for("change_password"))
+
+        return redirect(url_for("dashboard"))
+
+    if request.method == "POST":
+
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+
+        user = authenticate_user(username, password)
+
+        if user is None:
+
+            flash(
+                "Invalid username or password.",
+                "error",
+            )
+
+        else:
+
+            session.clear()
+
+            session["user_id"] = user["id"]
+            session["username"] = user["username"]
+            session["role"] = user["role"]
+
+            session["must_change_password"] = (
+                user["must_change_password"]
+            )
+
+            session["session_version"] = (
+                user["session_version"]
+            )
+
+            if user["must_change_password"]:
+
+                flash(
+                    "Please change your temporary password "
+                    "before accessing the application.",
+                    "warning",
+                )
+
+                return redirect(
+                    url_for("change_password")
+                )
+
+            return redirect(url_for("dashboard"))
+
+    return render_template("login.html")
+
     if request.method == "POST":
         username = request.form.get("username", "")
         password = request.form.get("password", "")
