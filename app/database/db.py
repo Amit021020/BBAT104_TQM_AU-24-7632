@@ -37,7 +37,13 @@ def initialize_database():
                 password_hash TEXT NOT NULL,
                 role TEXT NOT NULL,
                 created_at TEXT NOT NULL,
-                is_active INTEGER NOT NULL DEFAULT 1
+                is_active INTEGER NOT NULL DEFAULT 1,
+
+                must_change_password INTEGER NOT NULL DEFAULT 0
+                    CHECK (must_change_password IN (0, 1)),
+
+                session_version INTEGER NOT NULL DEFAULT 0
+                    CHECK (session_version >= 0)
             );
 
             CREATE TABLE IF NOT EXISTS patients (
@@ -73,6 +79,10 @@ def initialize_database():
                 reason TEXT,
                 status TEXT NOT NULL DEFAULT 'Scheduled',
                 created_at TEXT NOT NULL,
+
+                duration_minutes INTEGER NOT NULL DEFAULT 30
+                    CHECK (duration_minutes IN (30, 60)),
+
                 FOREIGN KEY (patient_id) REFERENCES patients(id),
                 FOREIGN KEY (doctor_id) REFERENCES doctors(id)
             );
