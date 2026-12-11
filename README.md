@@ -136,7 +136,24 @@ recovery and audit logging.
 - Patient and billing data validation
 - Appointment scheduling validation
 - Invalid input rejection
+- 
+### Secure User Account Management
 
+MediCare HMS provides administrator-controlled
+account management for Doctor and Staff users.
+
+- Administrator-controlled account creation
+- Temporary password assignment
+- Mandatory first-login password change
+- Secure password hashing using Werkzeug
+- Administrator-controlled password reset
+- Account activation and deactivation
+- Session invalidation after password changes
+- Server-side role-based access control
+- CSRF protection for account management forms
+- Account activity audit logging
+- Transaction rollback on operation failure
+  
 ### Error Recovery
 
 - Database transaction rollback

@@ -7,8 +7,57 @@ from app.database.db import get_connection
 def hash_password(password):
     return generate_password_hash(password)
 
-
 def create_user(data):
+    conn = get_connection()
+
+    try:
+        role = data["role"]
+
+        if role not in {"Admin", "Doctor", "Staff"}:
+            raise ValueError("Invalid user role.")
+
+        password_hash = hash_password(data["password"])
+
+        must_change = int(role in {"Doctor", "Staff"})
+
+        cursor = conn.execute(
+            """
+            INSERT INTO users
+            (
+                username,
+                password_hash,
+                role,
+                created_at,
+                is_active,
+                must_change_password,
+                session_version
+            )
+            VALUES (?, ?, ?, ?, ?, ?, 0)
+            """,
+            (
+                data["username"].strip(),
+                password_hash,
+                role,
+                datetime.now().strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                ),
+                data.get("is_active", 1),
+                must_change,
+            ),
+        )
+
+        user_id = cursor.lastrowid
+
+        conn.commit()
+
+        return user_id
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
     conn = get_connection()
     cursor = conn.cursor()
 
@@ -57,6 +106,51 @@ def get_all_users():
 
 
 def update_user(user_id, data):
+    conn = get_connection()
+
+    try:
+        role = data["role"]
+
+        if role not in {"Admin", "Doctor", "Staff"}:
+            raise ValueError("Invalid user role.")
+
+        password_hash = hash_password(data["password"])
+
+        must_change = int(role in {"Doctor", "Staff"})
+
+        cursor = conn.execute(
+            """
+            UPDATE users
+            SET username = ?,
+                password_hash = ?,
+                role = ?,
+                is_active = ?,
+                must_change_password = ?,
+                session_version = session_version + 1
+            WHERE id = ?
+            """,
+            (
+                data["username"].strip(),
+                password_hash,
+                role,
+                data.get("is_active", 1),
+                must_change,
+                user_id,
+            ),
+        )
+
+        updated = cursor.rowcount > 0
+
+        conn.commit()
+
+        return updated
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
     conn = get_connection()
     cursor = conn.cursor()
 

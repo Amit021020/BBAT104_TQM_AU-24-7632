@@ -1,0 +1,8 @@
+Module,Total,Passed,Failed,Errors,Skipped,Pass Rate (%)
+tests.test_account_security,20,20,0,0,0,100.0
+tests.test_appointment_scheduling,7,7,0,0,0,100.0
+tests.test_crud.TestCRUD,6,6,0,0,0,100.0
+tests.test_doctors_working_hours,4,4,0,0,0,100.0
+tests.test_duplicate_patient,3,3,0,0,0,100.0
+tests.test_q01_reliability,6,6,0,0,0,100.0
+tests.test_reliability_hardening,19,19,0,0,0,100.0

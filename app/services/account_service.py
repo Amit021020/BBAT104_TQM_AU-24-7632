@@ -1,7 +1,6 @@
-
 import sqlite3
 from datetime import datetime
-
+from app.services.backup_service import create_backup
 from werkzeug.security import (
     generate_password_hash,
     check_password_hash,
@@ -14,6 +13,25 @@ from app.services.validation_service import validate_user
 def _timestamp():
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
+def _create_security_backup(admin_id):
+    """Authorize administrator before creating a backup."""
+
+    conn = get_connection()
+
+    try:
+        _require_admin(conn, admin_id)
+
+    finally:
+        conn.close()
+
+    backup = create_backup()
+
+    if not backup:
+        raise RuntimeError(
+            "Database backup failed. Operation cancelled."
+        )
+
+    return backup
 
 def _require_admin(conn, admin_id):
     admin = conn.execute(
@@ -70,7 +88,7 @@ def create_managed_user(admin_id, data):
         )
 
     password_hash = generate_password_hash(data["password"])
-
+    _create_security_backup(admin_id)
     conn = get_connection()
 
     try:
