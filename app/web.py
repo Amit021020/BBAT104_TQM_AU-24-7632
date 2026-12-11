@@ -2,6 +2,15 @@ import os
 from functools import wraps
 from app.services.appointment_service import get_all_appointments
 from app.services.validation_service import validate_bill
+from functools import wraps
+
+from app.services.account_service import (
+    create_managed_user,
+    reset_user_password,
+    change_own_password,
+    set_user_status,
+    get_managed_users,
+)
 from flask import (
     Flask,
     render_template,
@@ -96,7 +105,23 @@ def login_required(view):
         return view(*args, **kwargs)
 
     return wrapped
+def admin_required(view):
+    @wraps(view)
+    def wrapped_view(*args, **kwargs):
 
+        if "user_id" not in session:
+            return redirect(url_for("login"))
+
+        if session.get("role") != "Admin":
+            flash(
+                "Administrator access required.",
+                "danger",
+            )
+            return "Access denied.", 403
+
+        return view(*args, **kwargs)
+
+    return wrapped_view
 
 @app.before_request
 def load_current_user():
@@ -1608,6 +1633,213 @@ def audit_logs():
         selected_action=action,
         search=search,
     )
+@app.route("/users", methods=["GET"])
+@login_required
+@admin_required
+def manage_users():
 
+    try:
+        users = get_managed_users(
+            session["user_id"]
+        )
+
+        return render_template(
+            "users.html",
+            users=users,
+        )
+
+    except PermissionError:
+        return "Access denied.", 403
+@app.route("/users/create", methods=["POST"])
+@login_required
+@admin_required
+def create_user_account():
+
+    data = {
+        "username": request.form.get(
+            "username", ""
+        ).strip(),
+
+        "password": request.form.get(
+            "password", ""
+        ),
+
+        "role": request.form.get(
+            "role", ""
+        ),
+    }
+
+    try:
+        create_managed_user(
+            session["user_id"],
+            data,
+        )
+
+        flash(
+            "User account created successfully. "
+            "Password change is required on first login.",
+            "success",
+        )
+
+    except ValueError as error:
+        flash(str(error), "danger")
+
+    except PermissionError:
+        return "Access denied.", 403
+
+    except Exception:
+        app.logger.exception(
+            "Account creation failed"
+        )
+        flash(
+            "Unable to create user account.",
+            "danger",
+        )
+
+    return redirect(url_for("manage_users"))
+@app.route(
+    "/users/<int:user_id>/reset-password",
+    methods=["POST"],
+)
+@login_required
+@admin_required
+def reset_account_password(user_id):
+
+    temporary_password = request.form.get(
+        "temporary_password", ""
+    )
+
+    try:
+        reset_user_password(
+            session["user_id"],
+            user_id,
+            temporary_password,
+        )
+
+        flash(
+            "Password reset successfully. "
+            "The user must change it on next login.",
+            "success",
+        )
+
+    except ValueError as error:
+        flash(str(error), "danger")
+
+    except PermissionError:
+        return "Access denied.", 403
+
+    except Exception:
+        app.logger.exception(
+            "Password reset failed"
+        )
+        flash(
+            "Unable to reset password.",
+            "danger",
+        )
+
+    return redirect(url_for("manage_users"))
+@app.route(
+    "/users/<int:user_id>/status",
+    methods=["POST"],
+)
+@login_required
+@admin_required
+def update_account_status(user_id):
+
+    try:
+        is_active = int(
+            request.form.get("is_active", "")
+        )
+
+        set_user_status(
+            session["user_id"],
+            user_id,
+            is_active,
+        )
+
+        message = (
+            "Account activated successfully."
+            if is_active
+            else "Account deactivated successfully."
+        )
+
+        flash(message, "success")
+
+    except ValueError as error:
+        flash(str(error), "danger")
+
+    except PermissionError:
+        return "Access denied.", 403
+
+    except Exception:
+        app.logger.exception(
+            "Account status update failed"
+        )
+        flash(
+            "Unable to update account status.",
+            "danger",
+        )
+
+    return redirect(url_for("manage_users"))
+@app.route(
+    "/change-password",
+    methods=["GET", "POST"],
+)
+@login_required
+def change_password():
+
+    if request.method == "POST":
+
+        current_password = request.form.get(
+            "current_password", ""
+        )
+
+        new_password = request.form.get(
+            "new_password", ""
+        )
+
+        confirm_password = request.form.get(
+            "confirm_password", ""
+        )
+
+        try:
+            change_own_password(
+                session["user_id"],
+                current_password,
+                new_password,
+                confirm_password,
+            )
+
+            session.clear()
+
+            flash(
+                "Password changed successfully. "
+                "Please log in with your new password.",
+                "success",
+            )
+
+            return redirect(url_for("login"))
+
+        except ValueError as error:
+            flash(str(error), "danger")
+
+        except PermissionError:
+            session.clear()
+
+            return redirect(url_for("login"))
+
+        except Exception:
+            app.logger.exception(
+                "Password change failed"
+            )
+
+            flash(
+                "Unable to change password.",
+                "danger",
+            )
+
+    return render_template(
+        "change_password.html"
+    )
 if __name__ == "__main__":
     app.run(debug=True, host="127.0.0.1")
