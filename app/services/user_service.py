@@ -107,7 +107,51 @@ def delete_user(user_id):
 
     return deleted
 
+
 def authenticate_user(username, password):
+    """Authenticate an active user securely."""
+
+    conn = get_connection()
+
+    try:
+        row = conn.execute(
+            """
+            SELECT id,
+                   username,
+                   password_hash,
+                   role,
+                   is_active,
+                   must_change_password,
+                   session_version
+            FROM users
+            WHERE username = ?
+            """,
+            (username.strip(),),
+        ).fetchone()
+
+        if row is None:
+            return None
+
+        if not row["is_active"]:
+            return None
+
+        if not check_password_hash(
+            row["password_hash"],
+            password,
+        ):
+            return None
+
+        return {
+            "id": row["id"],
+            "username": row["username"],
+            "role": row["role"],
+            "must_change_password": row["must_change_password"],
+            "session_version": row["session_version"],
+        }
+
+    finally:
+        conn.close()
+
     """Authenticate an active user using the stored password hash."""
 
     conn = get_connection()

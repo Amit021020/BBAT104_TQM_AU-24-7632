@@ -197,6 +197,38 @@ def validate_user(data):
         )
     )
 
+    username = str(data.get("username") or "").strip()
+    password = str(data.get("password") or "")
+    role = data.get("role")
+
+    if username:
+        if not re.fullmatch(r"[a-zA-Z0-9_.-]{3,50}", username):
+            errors.append(
+                "Username must contain 3-50 valid characters."
+            )
+
+    if password:
+        if len(password) < 8:
+            errors.append(
+                "Password must contain at least 8 characters."
+            )
+
+        if len(password) > 128:
+            errors.append("Password is too long.")
+
+    if role not in {"Admin", "Doctor", "Staff"}:
+        errors.append("Invalid user role.")
+
+    return errors
+    errors = []
+
+    errors.extend(
+        validate_required(
+            data,
+            ["username", "password", "role"],
+        )
+    )
+
     if data.get("username"):
         if len(str(data["username"])) < 3:
             errors.append(
