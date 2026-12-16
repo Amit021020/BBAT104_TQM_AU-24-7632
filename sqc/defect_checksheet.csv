@@ -1,0 +1,11 @@
+defect_id,date_logged,category,sub_cause,module,severity,fishbone_branch,count,status,pdca_cycle,resolution_note
+DEF-001,2026-10-18,Duplicate Patient Entry,No fuzzy name+DOB match before UHID insert,M01 Patient & Identity,High,Process,18,Resolved,PDCA-1,Added pre-add fuzzy duplicate check and phone normalization Poka-Yoke
+DEF-002,2026-10-24,Input Validation Failures,Unvalidated phone/ABHA/vitals range formats,M01/M04 Core Forms,High,Software Code,24,Resolved,PDCA-1,Added strict server-side validators and SQLite CHECK constraints
+DEF-003,2026-10-30,Appointment Slot Conflict,Concurrent booking race condition on same slot,M02 Appointment & Queue,Critical,Software Code,11,Resolved,PDCA-2,Added partial UNIQUE index and BEGIN IMMEDIATE transaction lock
+DEF-004,2026-11-04,Unpaid Lab Execution,Missing payment gate before sample collection,M06 Lab & Diagnostics,Critical,Process,8,Resolved,PDCA-2,Enforced 9-state lab machine linked to bill_id PAID verification
+DEF-005,2026-11-09,RBAC Unauthorized Attempt,Reception/Cashier calling restricted clinical APIs,M08 Auth & RBAC,Critical,People,6,Resolved,PDCA-2,Enforced server-side @require_roles decorators and logged denials to AuditLog
+DEF-006,2026-11-15,Missing Audit Metadata,Status transitions lacking actor/reason fields,M09 Audit & Quality,Medium,Process,5,Resolved,PDCA-3,Added AppointmentStatusHistory and hash-chained append-only AuditLog triggers
+DEF-007,2026-11-20,Backup Integrity Gap,Manual copy without checksum or restore test,M10 Q01 Reliability,High,Infrastructure,4,Resolved,PDCA-3,Built SQLite online backup API + SHA-256 verification + automated restore drill
+DEF-008,2026-11-28,Unhandled Exception Leak,Raw DB IntegrityError surfaced on duplicate input,M10 Q01 Reliability,Medium,Software Code,3,Resolved,PDCA-3,Centralized typed domain exceptions and SystemErrorLog with correlation IDs
+DEF-009,2026-12-05,Late No-Show Marking,Missing queue timeout reminder for reception,M02 Appointment & Queue,Low,People,2,Monitoring,PDCA-4,Added age indicator on live queue board; monitoring post-rollout compliance
+DEF-010,2026-12-10,Allergy Alert Bypass,Free-text drug entry skipped allergy check,M04 Clinical Consultation,High,People,2,Resolved,PDCA-4,Enforced structured medicine catalog dropdown and drug-allergy cross-check
