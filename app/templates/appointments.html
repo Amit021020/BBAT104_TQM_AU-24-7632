@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Appointments & Slots{% endblock %}
+{% block page_title %}Appointments &amp; Dynamic Slot Engine{% endblock %}
+{% block page_subtitle %}Slots generated from DoctorSchedule (never hardcoded) · Atomic UNIQUE double-booking guard{% endblock %}
+{% block content %}
+{% if current_user.roles|select('in', ['ADMIN','RECEPTIONIST','PATIENT'])|list %}
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Book OPD Appointment</h2></div>
+  <form id="apt-form">
+    <div class="form-grid">
+      {% if current_user.roles != ['PATIENT'] %}
+      <div class="field"><label for="a-patient">Patient *</label><select id="a-patient" required></select></div>
+      {% endif %}
+      <div class="field"><label for="a-doctor">Doctor &amp; Department *</label><select id="a-doctor" required onchange="loadSlots()"></select></div>
+      <div class="field"><label for="a-date">Appointment Date *</label><input id="a-date" type="date" required onchange="loadSlots()"></div>
+      <div class="field"><label for="a-type">Visit Type</label><select id="a-type"><option value="OPD">OPD</option><option value="FOLLOW_UP">FOLLOW_UP</option><option value="WALK_IN">WALK_IN</option></select></div>
+      <div class="field"><label for="a-cc">Chief Complaint</label><input id="a-cc" placeholder="Brief reason for visit"></div>
+    </div>
+    <div style="margin-top:12px;">
+      <label style="font-size:12px;font-weight:600;">Available Schedule Slots *</label>
+      <div id="slot-grid" class="slot-grid"><span style="color:var(--text-muted);grid-column:1/-1;">Select a doctor and date…</span></div>
+      <input type="hidden" id="a-slot" required>
+    </div>
+    <div style="margin-top:14px;display:flex;justify-content:flex-end;">
+      <button type="submit" class="btn btn-primary">Confirm Booking</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Appointments Register</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <input id="f-date" type="date" style="width:auto;">
+      <select id="f-status" style="width:auto;">
+        <option value="">All Statuses</option>
+        <option>REQUESTED</option><option>HELD</option><option>CONFIRMED</option>
+        <option>CHECKED_IN</option><option>WAITING</option><option>IN_CONSULTATION</option>
+        <option>COMPLETED</option><option>CANCELLED</option><option>NO_SHOW</option>
+      </select>
+      <button class="btn btn-outline btn-sm" onclick="loadAppointments()">Filter</button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Date / Slot</th><th>Patient (UHID)</th><th>Doctor / Dept</th><th>Token</th><th>Status</th><th>Transition Actions</th></tr></thead>
+      <tbody id="apt-tbody"><tr><td colspan="6">Loading appointments…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const IS_PATIENT = {{ 'true' if current_user.roles == ['PATIENT'] else 'false' }};
+const TODAY = new Date().toISOString().slice(0, 10);
+
+async function init() {
+  const dateInput = document.getElementById('a-date');
+  if (dateInput) dateInput.value = TODAY;
+  const master = await HMS.api('/api/master/departments-doctors');
+  const docSel = document.getElementById('a-doctor');
+  if (docSel) {
+    docSel.innerHTML = master.doctors.map(d => `<option value="${d.id}">${HMS.esc(d.full_name)} (${HMS.esc(d.department_name)})</option>`).join('');
+  }
+  if (!IS_PATIENT && document.getElementById('a-patient')) {
+    const pRes = await HMS.api('/api/patients');
+    document.getElementById('a-patient').innerHTML = pRes.patients.map(p => `<option value="${p.id}">${HMS.esc(p.uhid)} — ${HMS.esc(p.full_name)}</option>`).join('');
+  }
+  if (docSel) await loadSlots();
+  await loadAppointments();
+}
+
+async function loadSlots() {
+  const docId = document.getElementById('a-doctor').value;
+  const dt = document.getElementById('a-date').value;
+  const grid = document.getElementById('slot-grid');
+  document.getElementById('a-slot').value = '';
+  if (!docId || !dt) return;
+  try {
+    const res = await HMS.api(`/api/doctors/${docId}/slots?date=${dt}`);
+    if (!res.slots.length) {
+      grid.innerHTML = '<span style="color:var(--text-muted);grid-column:1/-1;">No schedule defined for this date.</span>';
+      return;
+    }
+    grid.innerHTML = res.slots.map(s =>
+      `<button type="button" class="slot-btn ${s.available ? 'available' : 'booked'}" ${s.available ? `onclick="pickSlot(this,'${s.time}')"` : 'disabled'}>${s.time}</button>`
+    ).join('');
+  } catch (err) {
+    HMS.toast(err.message, 'error');
+  }
+}
+
+function pickSlot(btn, time) {
+  document.querySelectorAll('.slot-btn.selected').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById('a-slot').value = time;
+}
+
+async function transitionApt(id, status) {
+  let reason = '';
+  if (status === 'CANCELLED' || status === 'NO_SHOW') {
+    reason = prompt(`Enter mandatory reason to mark appointment as ${status}:`);
+    if (!reason || reason.trim().length < 3) return;
+  }
+  try {
+    await HMS.api(`/api/appointments/${id}/status`, { method: 'PATCH', body: { status, reason } });
+    HMS.toast(`Appointment moved to ${status}`, 'success');
+    loadAppointments();
+    if (document.getElementById('a-doctor')) loadSlots();
+  } catch (err) {
+    HMS.toast(err.message, 'error');
+  }
+}
+
+async function loadAppointments() {
+  const dt = document.getElementById('f-date').value;
+  const st = document.getElementById('f-status').value;
+  const params = new URLSearchParams();
+  if (dt) params.set('date', dt);
+  if (st) params.set('status', st);
+  const res = await HMS.api(`/api/appointments?${params.toString()}`);
+  const tbody = document.getElementById('apt-tbody');
+  tbody.innerHTML = res.appointments.map(a => {
+    const btns = [];
+    if (!IS_PATIENT) {
+      if (a.status === 'REQUESTED') btns.push(`<button class="btn btn-outline btn-sm" onclick="transitionApt(${a.id},'CONFIRMED')">Confirm</button>`);
+      if (a.status === 'CONFIRMED') btns.push(`<button class="btn btn-accent btn-sm" onclick="transitionApt(${a.id},'CHECKED_IN')">Check-In</button>`);
+      if (a.status === 'CHECKED_IN') btns.push(`<button class="btn btn-outline btn-sm" onclick="transitionApt(${a.id},'WAITING')">Move Waiting</button>`);
+      if (['CONFIRMED', 'WAITING'].includes(a.status)) btns.push(`<button class="btn btn-outline btn-sm" onclick="transitionApt(${a.id},'NO_SHOW')">No-Show</button>`);
+    }
+    if (['REQUESTED', 'HELD', 'CONFIRMED', 'CHECKED_IN', 'WAITING'].includes(a.status)) {
+      btns.push(`<button class="btn btn-danger btn-sm" onclick="transitionApt(${a.id},'CANCELLED')">Cancel</button>`);
+    }
+    return `<tr>
+      <td class="mono"><strong>${HMS.esc(a.appointment_date)}</strong><br>${HMS.esc(a.slot_time)}</td>
+      <td><a href="/patients/${a.patient_id}"><strong>${HMS.esc(a.patient_name)}</strong></a><br><span class="mono" style="font-size:11px;color:var(--text-muted);">${HMS.esc(a.uhid)}</span></td>
+      <td>${HMS.esc(a.doctor_name)}<br><span style="font-size:11.5px;color:var(--text-muted);">${HMS.esc(a.department_name)}</span></td>
+      <td class="mono">${HMS.esc(a.token_label || '—')}</td>
+      <td>${HMS.badge(a.status)}</td>
+      <td><div class="btn-group">${btns.join('') || '<span style="color:var(--text-muted)">Terminal</span>'}</div></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6">No appointments found.</td></tr>';
+}
+
+const form = document.getElementById('apt-form');
+if (form) {
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const slot = document.getElementById('a-slot').value;
+    if (!slot) { HMS.toast('Select an available slot first.', 'error'); return; }
+    try {
+      const body = {
+        doctor_id: document.getElementById('a-doctor').value,
+        appointment_date: document.getElementById('a-date').value,
+        slot_time: slot,
+        visit_type: document.getElementById('a-type').value,
+        chief_complaint: document.getElementById('a-cc').value.trim(),
+      };
+      if (!IS_PATIENT) body.patient_id = document.getElementById('a-patient').value;
+      await HMS.api('/api/appointments', { method: 'POST', body });
+      HMS.toast(`Appointment booked for ${slot}`, 'success');
+      document.getElementById('a-cc').value = '';
+      await loadSlots();
+      await loadAppointments();
+    } catch (err) {
+      HMS.toast(err.message, 'error');
+      await loadSlots();
+    }
+  });
+}
+
+init();
+</script>
+{% endblock %}

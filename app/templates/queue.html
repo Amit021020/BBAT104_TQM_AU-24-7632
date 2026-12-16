@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Live OPD Queue{% endblock %}
+{% block page_title %}Live OPD Queue &amp; Token Board{% endblock %}
+{% block page_subtitle %}Wait-time age tracking (PDCA-4 control) · One-click hand-off into triage &amp; consultation{% endblock %}
+{% block topbar_actions %}
+<input id="q-date" type="date" style="width:auto;" onchange="loadQueue()">
+<button class="btn btn-outline btn-sm" onclick="loadQueue()">Refresh</button>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Token</th><th>Patient (UHID)</th><th>Allergies</th><th>Doctor / Dept</th><th>Wait Age</th><th>Queue Status</th><th>Action</th></tr></thead>
+      <tbody id="queue-tbody"><tr><td colspan="7">Loading queue…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const CAN_CONSULT = {{ 'true' if current_user.roles|select('in', ['DOCTOR','NURSE'])|list else 'false' }};
+document.getElementById('q-date').value = new Date().toISOString().slice(0, 10);
+
+async function startEncounter(aptId) {
+  try {
+    const res = await HMS.api(`/api/appointments/${aptId}/start-encounter`, { method: 'POST' });
+    HMS.toast('Encounter ready — opening consultation workspace', 'success');
+    window.location.href = `/consultations?encounter_id=${res.encounter.id}`;
+  } catch (err) {
+    HMS.toast(err.message, 'error');
+  }
+}
+
+async function loadQueue() {
+  const dt = document.getElementById('q-date').value;
+  const res = await HMS.api(`/api/queue?date=${dt}`);
+  const tbody = document.getElementById('queue-tbody');
+  tbody.innerHTML = res.queue.map(q => {
+    const waitBadge = q.status === 'WAITING'
+      ? (q.wait_minutes > 20 ? `<span class="badge badge-danger">${q.wait_minutes} min (SLA!)</span>` : `<span class="badge badge-warning">${q.wait_minutes} min</span>`)
+      : '—';
+    let act = `<a class="btn btn-outline btn-sm" href="/patients/${q.patient_id}">Timeline</a>`;
+    if (CAN_CONSULT && q.encounter_id) {
+      act = `<a class="btn btn-primary btn-sm" href="/consultations?encounter_id=${q.encounter_id}">Open Encounter</a>`;
+    } else if (CAN_CONSULT && ['CHECKED_IN', 'WAITING', 'IN_CONSULTATION'].includes(q.appointment_status)) {
+      act = `<button class="btn btn-accent btn-sm" onclick="startEncounter(${q.appointment_id})">Start Triage / Consult</button>`;
+    }
+    return `<tr>
+      <td class="mono" style="font-size:15px;font-weight:800;color:var(--primary);">${HMS.esc(q.token_label)}</td>
+      <td><strong>${HMS.esc(q.patient_name)}</strong><br><span class="mono" style="font-size:11px;color:var(--text-muted);">${HMS.esc(q.uhid)}</span></td>
+      <td>${q.known_allergies ? HMS.badge(q.known_allergies) : '—'}</td>
+      <td>${HMS.esc(q.doctor_name)}<br><span style="font-size:11.5px;color:var(--text-muted);">${HMS.esc(q.department_name)}</span></td>
+      <td>${waitBadge}</td>
+      <td>${HMS.badge(q.status)}</td>
+      <td>${act}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7">No queue tokens issued for this date yet. Check in a confirmed appointment to generate a token.</td></tr>';
+}
+loadQueue();
+</script>
+{% endblock %}

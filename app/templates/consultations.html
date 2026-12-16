@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block title %}Consultations & Rx{% endblock %}
+{% block page_title %}Clinical Consultation, Triage &amp; Safe Prescribing{% endblock %}
+{% block page_subtitle %}Validated vitals · ICD-10 diagnoses · Allergy-checked Rx · Auto-billed Lab Orders{% endblock %}
+{% block content %}
+<div class="grid-2" style="grid-template-columns: 320px 1fr;">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Encounters</h2><a href="/queue" class="btn btn-outline btn-sm">Queue</a></div>
+    <div id="enc-list">Loading…</div>
+  </div>
+
+  <div id="workspace" class="card">
+    <p style="color:var(--text-muted);">Select an encounter on the left (or start one from the Live Queue).</p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const IS_DOCTOR = {{ 'true' if 'DOCTOR' in current_user.roles else 'false' }};
+let CATALOGS = { medicines: [], lab_tests: [] };
+let ACTIVE_ENC = null;
+
+async function init() {
+  CATALOGS = await HMS.api('/api/catalogs');
+  await loadEncounters();
+  const eid = new URLSearchParams(window.location.search).get('encounter_id');
+  if (eid) selectEncounter(Number(eid));
+}
+
+async function loadEncounters() {
+  const res = await HMS.api('/api/encounters');
+  document.getElementById('enc-list').innerHTML = res.encounters.map(e => `
+    <div onclick="selectEncounter(${e.id})" style="padding:10px;border:1px solid var(--border-light);border-radius:6px;margin-bottom:8px;cursor:pointer;background:${ACTIVE_ENC && ACTIVE_ENC.id===e.id ? '#eef7f8' : '#fff'};">
+      <div style="display:flex;justify-content:space-between;"><strong>${HMS.esc(e.patient_name)}</strong>${HMS.badge(e.status)}</div>
+      <div class="mono" style="font-size:11px;color:var(--text-muted);">${HMS.esc(e.uhid)} · ${HMS.esc(e.doctor_name)}</div>
+    </div>
+  `).join('') || '<p style="color:var(--text-muted);">No encounters yet.</p>';
+}
+
+async function selectEncounter(id) {
+  const res = await HMS.api(`/api/encounters/${id}`);
+  ACTIVE_ENC = res.encounter;
+  renderWorkspace(ACTIVE_ENC);
+  loadEncounters();
+}
+
+function renderWorkspace(e) {
+  const medOpts = CATALOGS.medicines.map(m => `<option value="${m.id}">${HMS.esc(m.generic_name)} ${HMS.esc(m.strength)} (${HMS.esc(m.brand_name)})${m.allergy_group ? ` [Allergy: ${HMS.esc(m.allergy_group)}]` : ''}</option>`).join('');
+  const labChecks = CATALOGS.lab_tests.map(t => `<label style="display:flex;gap:8px;align-items:center;font-size:12.5px;"><input type="checkbox" name="lab_test_id" value="${t.id}" style="width:auto;"> ${HMS.esc(t.name)} <span class="mono" style="color:var(--text-muted);">(${HMS.fmtINR(t.price)})</span></label>`).join('');
+
+  document.getElementById('workspace').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--border-light);margin-bottom:14px;">
+      <div>
+        <div class="mono" style="color:var(--accent);font-weight:700;">Encounter #${e.id} · ${HMS.esc(e.uhid)}</div>
+        <h2 style="margin:2px 0;">${HMS.esc(e.patient_name)} (${HMS.esc(e.gender)}, DOB ${HMS.esc(e.dob)})</h2>
+        <div style="font-size:12.5px;color:var(--text-muted);">Chief Complaint: ${HMS.esc(e.chief_complaint)}</div>
+      </div>
+      <div style="text-align:right;">
+        ${HMS.badge(e.status)}
+        <div style="margin-top:6px;">${e.known_allergies ? `<span class="badge badge-danger">Allergy: ${HMS.esc(e.known_allergies)}</span>` : '<span class="badge badge-success">No Known Allergies</span>'}</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab-group="enc" data-tab="t-vitals">Vitals (Triage)</button>
+      <button class="tab-btn" data-tab-group="enc" data-tab="t-soap">SOAP &amp; Diagnosis</button>
+      <button class="tab-btn" data-tab-group="enc" data-tab="t-rx">Prescription (Allergy Guard)</button>
+      <button class="tab-btn" data-tab-group="enc" data-tab="t-lab">Lab Order &amp; Follow-Up</button>
+    </div>
+
+    <div id="t-vitals" class="tab-panel active" data-tab-group="enc">
+      <form onsubmit="submitVitals(event)">
+        <div class="form-grid">
+          <div class="field"><label>Systolic BP (50–260)</label><input name="systolic_bp" type="number" placeholder="120"></div>
+          <div class="field"><label>Diastolic BP (30–180)</label><input name="diastolic_bp" type="number" placeholder="80"></div>
+          <div class="field"><label>Heart Rate (25–240)</label><input name="heart_rate" type="number" placeholder="76"></div>
+          <div class="field"><label>Temp °C (30–45)</label><input name="temperature_c" type="number" step="0.1" placeholder="37.0"></div>
+          <div class="field"><label>SpO2 % (50–100)</label><input name="spo2_pct" type="number" placeholder="98"></div>
+          <div class="field"><label>Weight kg</label><input name="weight_kg" type="number" step="0.1" placeholder="70"></div>
+        </div>
+        <div style="margin-top:10px;"><button class="btn btn-primary btn-sm" type="submit">Record Vitals</button></div>
+      </form>
+      <div style="margin-top:14px;">
+        ${e.vitals.map(v => `<div style="padding:8px;border:1px solid var(--border-light);border-radius:6px;margin-bottom:6px;font-size:12.5px;">
+          BP: <strong>${v.systolic_bp ?? '—'}/${v.diastolic_bp ?? '—'}</strong> · HR: ${v.heart_rate ?? '—'} · Temp: ${v.temperature_c ?? '—'}°C · SpO2: ${v.spo2_pct ?? '—'}% · ${HMS.fmtDateTime(v.recorded_at)}
+          ${v.has_critical_alert ? `<div class="alert alert-danger" style="margin:6px 0 0;">Critical Alert: ${HMS.esc(v.alert_summary)}</div>` : ''}
+        </div>`).join('') || '<p style="color:var(--text-muted);">No vitals recorded yet.</p>'}
+      </div>
+    </div>
+
+    <div id="t-soap" class="tab-panel" data-tab-group="enc">
+      ${IS_DOCTOR ? `
+      <form onsubmit="submitSoap(event, false)">
+        <div class="form-grid">
+          <div class="field"><label>Subjective</label><textarea name="subjective_notes">${HMS.esc(e.subjective_notes)}</textarea></div>
+          <div class="field"><label>Objective</label><textarea name="objective_notes">${HMS.esc(e.objective_notes)}</textarea></div>
+          <div class="field"><label>Assessment</label><textarea name="assessment_notes">${HMS.esc(e.assessment_notes)}</textarea></div>
+          <div class="field"><label>Plan</label><textarea name="plan_notes">${HMS.esc(e.plan_notes)}</textarea></div>
+        </div>
+        <div class="btn-group" style="margin-top:10px;">
+          <button class="btn btn-outline btn-sm" type="submit">Save Draft Notes</button>
+          <button class="btn btn-accent btn-sm" type="button" onclick="completeEncounter()">Save &amp; Complete Consultation</button>
+        </div>
+      </form>
+      <hr style="border:none;border-top:1px solid var(--border-light);margin:16px 0;">
+      <form onsubmit="submitDiagnosis(event)">
+        <div class="form-grid">
+          <div class="field"><label>ICD-10 Code *</label><input name="icd_code" required placeholder="e.g. J06.9"></div>
+          <div class="field"><label>Diagnosis Name *</label><input name="diagnosis_name" required placeholder="Acute upper respiratory infection"></div>
+          <div class="field"><label>Type</label><select name="diagnosis_type"><option>PRIMARY</option><option>SECONDARY</option><option>PROVISIONAL</option></select></div>
+        </div>
+        <button class="btn btn-primary btn-sm" style="margin-top:8px;" type="submit">Add Diagnosis</button>
+      </form>` : '<div class="alert alert-info">Only an assigned Doctor can edit SOAP notes or add diagnoses (Server-Side RBAC).</div>'}
+      <div style="margin-top:12px;">${e.diagnoses.map(d => `<div style="padding:6px 0;border-bottom:1px solid var(--border-light);"><span class="mono badge badge-info">${HMS.esc(d.icd_code)}</span> <strong>${HMS.esc(d.diagnosis_name)}</strong> (${HMS.esc(d.diagnosis_type)})</div>`).join('')}</div>
+    </div>
+
+    <div id="t-rx" class="tab-panel" data-tab-group="enc">
+      ${IS_DOCTOR ? `
+      <form onsubmit="submitRx(event)">
+        <div class="form-grid">
+          <div class="field"><label>Medicine (Catalog) *</label><select name="medicine_id" required>${medOpts}</select></div>
+          <div class="field"><label>Dose *</label><input name="dose" required value="1 tablet"></div>
+          <div class="field"><label>Frequency *</label><input name="frequency" required value="BD (twice daily)"></div>
+          <div class="field"><label>Duration (days) *</label><input name="duration_days" type="number" min="1" max="365" required value="5"></div>
+          <div class="field"><label>Override Reason (only if allergy conflict)</label><input name="override_reason" placeholder="Clinical justification"></div>
+        </div>
+        <label style="display:flex;gap:8px;align-items:center;font-size:12px;margin-top:8px;"><input name="allergy_override" type="checkbox" style="width:auto;"> Explicitly override allergy alert (requires reason)</label>
+        <button class="btn btn-primary btn-sm" style="margin-top:10px;" type="submit">Issue Prescription</button>
+      </form>` : '<div class="alert alert-info">Prescription authoring restricted to Doctor role.</div>'}
+      <div style="margin-top:12px;">${e.prescriptions.map(rx => `<div style="padding:8px 0;border-bottom:1px solid var(--border-light);">${rx.items.map(i => `<div><strong>${HMS.esc(i.generic_name)} ${HMS.esc(i.strength)}</strong> — ${HMS.esc(i.dose)}, ${HMS.esc(i.frequency)}, ${i.duration_days}d ${i.allergy_override ? '<span class="badge badge-danger">Allergy Overridden</span>' : ''}</div>`).join('')}</div>`).join('')}</div>
+    </div>
+
+    <div id="t-lab" class="tab-panel" data-tab-group="enc">
+      ${IS_DOCTOR ? `
+      <form onsubmit="submitLabOrder(event)">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px;margin-bottom:10px;">${labChecks}</div>
+        <div class="form-grid">
+          <div class="field"><label>Priority</label><select name="priority"><option>ROUTINE</option><option>URGENT</option></select></div>
+          <div class="field"><label>Clinical Notes</label><input name="clinical_notes" placeholder="Indication for test"></div>
+        </div>
+        <button class="btn btn-primary btn-sm" style="margin-top:10px;" type="submit">Order Lab Tests (Auto Draft Bill)</button>
+      </form>
+      <hr style="border:none;border-top:1px solid var(--border-light);margin:16px 0;">
+      <form onsubmit="submitFollowUp(event)">
+        <div class="form-grid">
+          <div class="field"><label>Follow-Up Date *</label><input name="follow_up_date" type="date" required></div>
+          <div class="field"><label>Instructions *</label><input name="instructions" required placeholder="Review with CBC report"></div>
+        </div>
+        <button class="btn btn-outline btn-sm" style="margin-top:8px;" type="submit">Schedule Follow-Up</button>
+      </form>` : '<div class="alert alert-info">Lab ordering restricted to Doctor role.</div>'}
+      <div style="margin-top:12px;">
+        ${e.lab_orders.map(lo => `<div style="padding:6px 0;border-bottom:1px solid var(--border-light);display:flex;justify-content:space-between;"><span class="mono">${HMS.esc(lo.order_number)}</span>${HMS.badge(lo.status)}</div>`).join('')}
+        ${e.follow_ups.map(f => `<div style="font-size:12.5px;margin-top:6px;">Follow-up: <strong>${HMS.esc(f.follow_up_date)}</strong> — ${HMS.esc(f.instructions)}</div>`).join('')}
+      </div>
+    </div>
+  `;
+  HMS.bindTabs(document.getElementById('workspace'));
+}
+
+async function submitVitals(ev) {
+  ev.preventDefault();
+  const fd = new FormData(ev.target);
+  try {
+    const res = await HMS.api(`/api/encounters/${ACTIVE_ENC.id}/vitals`, { method: 'POST', body: Object.fromEntries(fd.entries()) });
+    HMS.toast(res.vitals.has_critical_alert ? `Saved with ALERT: ${res.vitals.alert_summary}` : 'Vitals recorded.', res.vitals.has_critical_alert ? 'error' : 'success');
+    selectEncounter(ACTIVE_ENC.id);
+  } catch (err) { HMS.toast(err.message, 'error'); }
+}
+
+async function submitSoap(ev, complete) {
+  if (ev) ev.preventDefault();
+  const form = ev ? ev.target : document.querySelector('#t-soap form');
+  const body = Object.fromEntries(new FormData(form).entries());
+  body.complete = complete;
+  try {
+    await HMS.api(`/api/encounters/${ACTIVE_ENC.id}/soap`, { method: 'PATCH', body });
+    HMS.toast(complete ? 'Consultation completed & consultation bill generated.' : 'SOAP notes saved.', 'success');
+    selectEncounter(ACTIVE_ENC.id);
+  } catch (err) { HMS.toast(err.message, 'error'); }
+}
+
+function completeEncounter() { submitSoap(null, true); }
+
+async function submitDiagnosis(ev) {
+  ev.preventDefault();
+  try {
+    await HMS.api(`/api/encounters/${ACTIVE_ENC.id}/diagnoses`, { method: 'POST', body: Object.fromEntries(new FormData(ev.target).entries()) });
+    HMS.toast('Diagnosis added.', 'success');
+    selectEncounter(ACTIVE_ENC.id);
+  } catch (err) { HMS.toast(err.message, 'error'); }
+}
+
+async function submitRx(ev) {
+  ev.preventDefault();
+  const fd = new FormData(ev.target);
+  try {
+    await HMS.api(`/api/encounters/${ACTIVE_ENC.id}/prescriptions`, {
+      method: 'POST',
+      body: {
+        items: [{
+          medicine_id: Number(fd.get('medicine_id')),
+          dose: fd.get('dose'),
+          frequency: fd.get('frequency'),
+          duration_days: Number(fd.get('duration_days')),
+          allergy_override: fd.get('allergy_override') === 'on',
+          override_reason: fd.get('override_reason'),
+        }],
+      },
+    });
+    HMS.toast('Prescription issued safely.', 'success');
+    selectEncounter(ACTIVE_ENC.id);
+  } catch (err) { HMS.toast(err.message, 'error'); }
+}
+
+async function submitLabOrder(ev) {
+  ev.preventDefault();
+  const fd = new FormData(ev.target);
+  const testIds = fd.getAll('lab_test_id').map(Number);
+  try {
+    const res = await HMS.api(`/api/encounters/${ACTIVE_ENC.id}/lab-orders`, {
+      method: 'POST',
+      body: { test_ids: testIds, priority: fd.get('priority'), clinical_notes: fd.get('clinical_notes') },
+    });
+    HMS.toast(`Lab order ${res.lab_order.order_number} created (BILLING_PENDING).`, 'success');
+    selectEncounter(ACTIVE_ENC.id);
+  } catch (err) { HMS.toast(err.message, 'error'); }
+}
+
+async function submitFollowUp(ev) {
+  ev.preventDefault();
+  try {
+    await HMS.api(`/api/encounters/${ACTIVE_ENC.id}/followups`, { method: 'POST', body: Object.fromEntries(new FormData(ev.target).entries()) });
+    HMS.toast('Follow-up scheduled.', 'success');
+    selectEncounter(ACTIVE_ENC.id);
+  } catch (err) { HMS.toast(err.message, 'error'); }
+}
+
+init();
+</script>
+{% endblock %}
