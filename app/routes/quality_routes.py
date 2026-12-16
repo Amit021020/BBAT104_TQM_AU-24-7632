@@ -151,7 +151,7 @@ def run_backup():
         current_app.config["BACKUP_DIR"],
         backup_type="MANUAL",
         actor=g.user,
-        notes=(data.get("notes") or "Manual backup triggered from Q01 console").strip()[:200],
+        notes=(data.get("notes") or "Manual backup created from System Logs & Backups").strip()[:200],
         retention_count=current_app.config["BACKUP_RETENTION_COUNT"],
     )
     return jsonify({"backup": rec}), 201

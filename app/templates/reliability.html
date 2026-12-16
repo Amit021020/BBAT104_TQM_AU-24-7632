@@ -1,22 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Q01 Reliability Center{% endblock %}
-{% block page_title %}Q01 Reliability Command Center{% endblock %}
-{% block page_subtitle %}Auto Backup &amp; Restore Verification · Hash-Chained Immutable Audit Trail · System Error Recovery Logs{% endblock %}
+{% block title %}System Logs & Backups{% endblock %}
+{% block page_title %}System Logs &amp; Backups{% endblock %}
+{% block page_subtitle %}Database backups, activity audit log, and application error logs{% endblock %}
 {% block content %}
-<div id="chain-status" class="alert alert-info">Checking audit hash-chain status…</div>
+<div id="chain-status" class="alert alert-info">Checking audit log integrity…</div>
 
 <div class="tabs">
-  <button class="tab-btn active" data-tab-group="rel" data-tab="r-backups">Auto Backups &amp; Recovery</button>
-  <button class="tab-btn" data-tab-group="rel" data-tab="r-audit">Immutable Audit Log</button>
-  <button class="tab-btn" data-tab-group="rel" data-tab="r-errors">System Error Logs</button>
+  <button class="tab-btn active" data-tab-group="rel" data-tab="r-backups">Backups &amp; Restore</button>
+  <button class="tab-btn" data-tab-group="rel" data-tab="r-audit">Audit Log</button>
+  <button class="tab-btn" data-tab-group="rel" data-tab="r-errors">Error Logs</button>
 </div>
 
 <div id="r-backups" class="tab-panel active" data-tab-group="rel">
   <div class="card">
     <div class="card-header">
-      <h2 class="card-title">Verified SQLite Online Backups (SHA-256)</h2>
+      <h2 class="card-title">Database Backups</h2>
       {% if 'ADMIN' in current_user.roles %}
-      <button class="btn btn-primary btn-sm" onclick="runBackup()">Run Manual Backup Now</button>
+      <button class="btn btn-primary btn-sm" onclick="runBackup()">Create Backup</button>
       {% endif %}
     </div>
     <div class="table-wrap">
@@ -31,12 +31,12 @@
 <div id="r-audit" class="tab-panel" data-tab-group="rel">
   <div class="card">
     <div class="card-header">
-      <h2 class="card-title">Append-Only Hash-Chained Audit Trail</h2>
+      <h2 class="card-title">Activity Audit Log</h2>
       <div class="btn-group">
         <input id="a-filter-action" placeholder="Filter action…" style="width:160px;">
         <select id="a-filter-outcome" style="width:auto;"><option value="">All Outcomes</option><option>SUCCESS</option><option>DENIED</option><option>FAILED</option></select>
         <button class="btn btn-outline btn-sm" onclick="loadAudit()">Filter</button>
-        <button class="btn btn-accent btn-sm" onclick="verifyChain()">Verify Hash Chain</button>
+        <button class="btn btn-accent btn-sm" onclick="verifyChain()">Verify Integrity</button>
         {% if current_user.roles|select('in', ['ADMIN','QUALITY_MANAGER'])|list %}
         <a class="btn btn-outline btn-sm" href="/api/reliability/audit/export">Export CSV</a>
         {% endif %}
@@ -53,7 +53,7 @@
 
 <div id="r-errors" class="tab-panel" data-tab-group="rel">
   <div class="card">
-    <div class="card-header"><h2 class="card-title">Structured Error Recovery Log (Correlation IDs)</h2></div>
+    <div class="card-header"><h2 class="card-title">Application Error Logs</h2></div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Ref ID</th><th>Occurred</th><th>Module</th><th>Type</th><th>Message</th><th>Path</th><th>Status</th></tr></thead>
@@ -73,8 +73,8 @@ async function verifyChain() {
   const el = document.getElementById('chain-status');
   el.className = res.intact ? 'alert alert-success' : 'alert alert-danger';
   el.innerHTML = res.intact
-    ? `<strong>AUDIT HASH-CHAIN INTACT:</strong> Verified all <strong>${res.checked_entries}</strong> immutable records. Latest hash: <code class="mono">${HMS.esc((res.latest_hash || '').slice(0, 24))}…</code>`
-    : `<strong>TAMPER ALERT:</strong> Chain broken at entry #${res.broken_at_id} — ${HMS.esc(res.reason)}`;
+    ? `<strong>Audit Log Verified:</strong> ${res.checked_entries} records checked with no tampering detected.`
+    : `<strong>Integrity Warning:</strong> Record mismatch detected at entry #${res.broken_at_id} — ${HMS.esc(res.reason)}`;
 }
 
 async function loadBackups() {

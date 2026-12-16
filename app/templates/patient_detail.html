@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Patient Timeline{% endblock %}
-{% block page_title %}Longitudinal Patient Timeline{% endblock %}
-{% block page_subtitle %}Unified chronological view linked to permanent UHID · FHIR R4 Prototype Export{% endblock %}
+{% block page_title %}Patient Timeline{% endblock %}
+{% block page_subtitle %}Complete outpatient history, prescriptions, lab reports, and billing{% endblock %}
 {% block topbar_actions %}
 <button class="btn btn-outline btn-sm" onclick="window.print()">Print Summary</button>
 {% if current_user.roles|select('in', ['ADMIN','DOCTOR','HOSPITAL_MANAGER','PATIENT'])|list %}
@@ -40,7 +40,7 @@
   </div>
 </div>
 <div id="fhir-card" class="card" style="display:none;">
-  <div class="card-header"><h2 class="card-title">HL7 FHIR R4 Bundle (P4 Interoperability Prototype — Synthetic)</h2></div>
+  <div class="card-header"><h2 class="card-title">Patient Summary Export (FHIR R4 JSON)</h2></div>
   <pre id="fhir-json" style="background:#0f172a;color:#e2e8f0;padding:14px;border-radius:6px;overflow-x:auto;font-size:11.5px;max-height:360px;"></pre>
 </div>
 {% endblock %}
@@ -59,7 +59,7 @@ const PID = {{ patient_id }};
           <h2 style="margin:2px 0;">${HMS.esc(p.full_name)}</h2>
           <div style="color:var(--text-muted);font-size:13px;">
             ${HMS.esc(p.gender)} · DOB ${HMS.esc(p.dob)} · Phone ${HMS.esc(p.phone)} · Blood: <strong>${HMS.esc(p.blood_group || '—')}</strong>
-            ${p.abha_id ? ` · ABHA (synthetic): <span class="mono">${HMS.esc(p.abha_id)}</span>` : ''}
+            ${p.abha_id ? ` · ABHA: <span class="mono">${HMS.esc(p.abha_id)}</span>` : ''}
           </div>
         </div>
         <div>

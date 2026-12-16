@@ -1,27 +1,27 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
-{% block page_title %}Operations &amp; Quality Overview{% endblock %}
-{% block page_subtitle %}Live operational counts, timestamp-derived KPIs &amp; Q01 reliability posture{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Daily hospital overview and operational metrics{% endblock %}
 {% block content %}
 <div id="reliability-banner" class="alert alert-success" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-  <span>Loading Q01 reliability status…</span>
+  <span>Loading system status…</span>
 </div>
 
 <div class="grid-kpi" id="counts-grid">
-  <div class="stat-card"><div class="stat-label">Registered Patients</div><div class="stat-value" id="c-patients">—</div><div class="stat-meta">Unique permanent UHIDs</div></div>
-  <div class="stat-card"><div class="stat-label">Today's Appointments</div><div class="stat-value" id="c-apts">—</div><div class="stat-meta">Schedule-derived slots</div></div>
-  <div class="stat-card"><div class="stat-label">Waiting in Queue</div><div class="stat-value" id="c-waiting">—</div><div class="stat-meta">Checked-in active tokens</div></div>
-  <div class="stat-card"><div class="stat-label">Pending Lab Orders</div><div class="stat-value" id="c-labs">—</div><div class="stat-meta">Unfinished / payment-gated</div></div>
-  <div class="stat-card"><div class="stat-label">Pending Bills</div><div class="stat-value" id="c-bills">—</div><div class="stat-meta">Awaiting settlement</div></div>
-  <div class="stat-card"><div class="stat-label">Total Collected</div><div class="stat-value" id="c-rev">—</div><div class="stat-meta">Server-verified tariffs</div></div>
+  <div class="stat-card"><div class="stat-label">Registered Patients</div><div class="stat-value" id="c-patients">—</div><div class="stat-meta">Active records</div></div>
+  <div class="stat-card"><div class="stat-label">Today's Appointments</div><div class="stat-value" id="c-apts">—</div><div class="stat-meta">Scheduled visits</div></div>
+  <div class="stat-card"><div class="stat-label">Waiting in Queue</div><div class="stat-value" id="c-waiting">—</div><div class="stat-meta">Checked-in patients</div></div>
+  <div class="stat-card"><div class="stat-label">Pending Lab Orders</div><div class="stat-value" id="c-labs">—</div><div class="stat-meta">In progress / pending</div></div>
+  <div class="stat-card"><div class="stat-label">Pending Bills</div><div class="stat-value" id="c-bills">—</div><div class="stat-meta">Awaiting payment</div></div>
+  <div class="stat-card"><div class="stat-label">Total Collected</div><div class="stat-value" id="c-rev">—</div><div class="stat-meta">Recorded payments</div></div>
 </div>
 
 <div class="grid-2">
   <div class="card">
     <div class="card-header">
-      <h2 class="card-title">Live Timestamp-Derived TQM KPIs</h2>
+      <h2 class="card-title">Service Performance Metrics</h2>
       {% if current_user.roles|select('in', ['ADMIN','QUALITY_MANAGER','HOSPITAL_MANAGER'])|list %}
-      <a href="{{ url_for('pages.quality_page') }}" class="btn btn-outline btn-sm">Open SQC &amp; PDCA</a>
+      <a href="{{ url_for('pages.quality_page') }}" class="btn btn-outline btn-sm">View Reports</a>
       {% endif %}
     </div>
     <div class="table-wrap">
@@ -78,9 +78,9 @@
     banner.className = r.audit_intact ? 'alert alert-success' : 'alert alert-danger';
     const bkpText = r.latest_backup
       ? `Latest backup: <strong>${HMS.esc(r.latest_backup.backup_filename)}</strong> (${HMS.esc(r.latest_backup.integrity_status)})`
-      : 'No backups recorded yet — open Q01 Reliability Center to run baseline backup.';
+      : 'No backups recorded yet — open System Logs & Backups to run a backup.';
     banner.innerHTML = `
-      <div><strong>Q01 Reliability Status:</strong> Audit Hash-Chain ${r.audit_intact ? 'INTACT' : 'TAMPERED'} (${r.audit_checked} entries) · Open Defects: <strong>${c.open_defects}</strong> · Unresolved Errors: <strong>${c.unresolved_errors}</strong></div>
+      <div><strong>System Status:</strong> Audit log ${r.audit_intact ? 'verified' : 'attention needed'} (${r.audit_checked} entries) · Open Issues: <strong>${c.open_defects}</strong> · Errors: <strong>${c.unresolved_errors}</strong></div>
       <div style="font-size:12px;">${bkpText}</div>
     `;
 

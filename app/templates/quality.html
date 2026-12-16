@@ -1,18 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Quality, SQC & PDCA{% endblock %}
-{% block page_title %}TQM Quality Intelligence, SQC Charts &amp; PDCA Tracker{% endblock %}
-{% block page_subtitle %}Pareto (80/20) · Fishbone (Ishikawa) · FMEA RPN · SIPOC · CTQ · Live Checksheet &amp; PDCA{% endblock %}
+{% block title %}Quality & Analytics{% endblock %}
+{% block page_title %}Quality &amp; Analytics{% endblock %}
+{% block page_subtitle %}Service turnaround metrics, issue tracking, and improvement actions{% endblock %}
 {% block content %}
 <div class="tabs">
-  <button class="tab-btn active" data-tab-group="q" data-tab="q-kpis">Live KPIs &amp; SQC Charts</button>
-  <button class="tab-btn" data-tab-group="q" data-tab="q-defects">Defect Checksheet</button>
-  <button class="tab-btn" data-tab-group="q" data-tab="q-pdca">PDCA Cycle Log</button>
-  <button class="tab-btn" data-tab-group="q" data-tab="q-incidents">Incident Register</button>
+  <button class="tab-btn active" data-tab-group="q" data-tab="q-kpis">Metrics &amp; Charts</button>
+  <button class="tab-btn" data-tab-group="q" data-tab="q-defects">Issue Log</button>
+  <button class="tab-btn" data-tab-group="q" data-tab="q-pdca">Action Tracker</button>
+  <button class="tab-btn" data-tab-group="q" data-tab="q-incidents">Incidents</button>
 </div>
 
 <div id="q-kpis" class="tab-panel active" data-tab-group="q">
   <div class="card">
-    <div class="card-header"><h2 class="card-title">Empirical KPI Performance (Computed from DB Timestamps)</h2></div>
+    <div class="card-header"><h2 class="card-title">Hospital Performance Metrics</h2></div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>KPI Code</th><th>Measure</th><th class="num">Actual</th><th class="num">Target</th><th class="num">Samples</th><th>Status</th></tr></thead>
@@ -21,25 +21,25 @@
     </div>
   </div>
   <div class="grid-2">
-    <div class="chart-box"><img src="/api/quality/charts/pareto_defects.png" alt="Pareto Chart"><div class="chart-caption">Pareto Analysis (80/20 Rule) — Vital few defect causes</div></div>
-    <div class="chart-box"><img src="/api/quality/charts/fishbone_ishikawa.png" alt="Fishbone Diagram"><div class="chart-caption">Ishikawa (Fishbone) Root-Cause Diagram</div></div>
-    <div class="chart-box"><img src="/api/quality/charts/fmea_rpn_comparison.png" alt="FMEA RPN Comparison"><div class="chart-caption">FMEA Risk Priority Numbers — Before vs After Q01 Controls</div></div>
-    <div class="chart-box"><img src="/api/quality/charts/reliability_scorecard.png" alt="Q01 Reliability Scorecard"><div class="chart-caption">Q01 Reliability Verification Scorecard</div></div>
-    <div class="chart-box"><img src="/api/quality/charts/sipoc_process_map.png" alt="SIPOC Process Map"><div class="chart-caption">SIPOC Process Map — OPD Digital Journey</div></div>
-    <div class="chart-box"><img src="/api/quality/charts/ctq_tree.png" alt="CTQ Tree"><div class="chart-caption">Critical-to-Quality (CTQ) Tree — Q01 Improve Reliability</div></div>
+    <div class="chart-box"><img src="/api/quality/charts/pareto_defects.png" alt="Issue Frequency Chart"><div class="chart-caption">Issue Frequency Analysis</div></div>
+    <div class="chart-box"><img src="/api/quality/charts/fishbone_ishikawa.png" alt="Root-Cause Diagram"><div class="chart-caption">Root-Cause Breakdown</div></div>
+    <div class="chart-box"><img src="/api/quality/charts/fmea_rpn_comparison.png" alt="Risk Comparison"><div class="chart-caption">Risk Assessment — Before vs After Controls</div></div>
+    <div class="chart-box"><img src="/api/quality/charts/reliability_scorecard.png" alt="System Verification"><div class="chart-caption">System Control Verification</div></div>
+    <div class="chart-box"><img src="/api/quality/charts/sipoc_process_map.png" alt="Process Flow Map"><div class="chart-caption">Outpatient Process Overview</div></div>
+    <div class="chart-box"><img src="/api/quality/charts/ctq_tree.png" alt="Service Quality Targets"><div class="chart-caption">Service Quality Targets</div></div>
   </div>
 </div>
 
 <div id="q-defects" class="tab-panel" data-tab-group="q">
   <div class="card">
-    <div class="card-header"><h2 class="card-title">Log Defect to Checksheet</h2></div>
+    <div class="card-header"><h2 class="card-title">Log Operational Issue</h2></div>
     <form onsubmit="submitDefect(event)">
       <div class="form-grid">
         <div class="field"><label>Category *</label><input name="category" required placeholder="e.g. Input Validation Failures"></div>
         <div class="field"><label>Sub-Cause *</label><input name="sub_cause" required placeholder="Root cause observation"></div>
         <div class="field"><label>Module *</label><input name="module" required placeholder="M02 Appointment"></div>
         <div class="field"><label>Severity *</label><select name="severity"><option>Low</option><option>Medium</option><option selected>High</option><option>Critical</option></select></div>
-        <div class="field"><label>Fishbone Branch *</label><select name="fishbone_branch"><option>People</option><option>Process</option><option selected>Software Code</option><option>Infrastructure</option></select></div>
+        <div class="field"><label>Cause Area *</label><select name="fishbone_branch"><option>People</option><option>Process</option><option selected>Software Code</option><option>Infrastructure</option></select></div>
         <div class="field"><label>Occurrences *</label><input name="occurrence_count" type="number" min="1" value="1" required></div>
       </div>
       <button class="btn btn-primary btn-sm" style="margin-top:10px;" type="submit">Log Defect</button>

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Consultations & Rx{% endblock %}
-{% block page_title %}Clinical Consultation, Triage &amp; Safe Prescribing{% endblock %}
-{% block page_subtitle %}Validated vitals · ICD-10 diagnoses · Allergy-checked Rx · Auto-billed Lab Orders{% endblock %}
+{% block page_title %}Consultations{% endblock %}
+{% block page_subtitle %}Vitals, clinical notes, prescriptions, and diagnostic orders{% endblock %}
 {% block content %}
 <div class="grid-2" style="grid-template-columns: 320px 1fr;">
   <div class="card">
@@ -62,10 +62,10 @@ function renderWorkspace(e) {
     </div>
 
     <div class="tabs">
-      <button class="tab-btn active" data-tab-group="enc" data-tab="t-vitals">Vitals (Triage)</button>
-      <button class="tab-btn" data-tab-group="enc" data-tab="t-soap">SOAP &amp; Diagnosis</button>
-      <button class="tab-btn" data-tab-group="enc" data-tab="t-rx">Prescription (Allergy Guard)</button>
-      <button class="tab-btn" data-tab-group="enc" data-tab="t-lab">Lab Order &amp; Follow-Up</button>
+      <button class="tab-btn active" data-tab-group="enc" data-tab="t-vitals">Vitals</button>
+      <button class="tab-btn" data-tab-group="enc" data-tab="t-soap">Clinical Notes &amp; Diagnosis</button>
+      <button class="tab-btn" data-tab-group="enc" data-tab="t-rx">Prescription</button>
+      <button class="tab-btn" data-tab-group="enc" data-tab="t-lab">Lab &amp; Follow-Up</button>
     </div>
 
     <div id="t-vitals" class="tab-panel active" data-tab-group="enc">
@@ -110,7 +110,7 @@ function renderWorkspace(e) {
           <div class="field"><label>Type</label><select name="diagnosis_type"><option>PRIMARY</option><option>SECONDARY</option><option>PROVISIONAL</option></select></div>
         </div>
         <button class="btn btn-primary btn-sm" style="margin-top:8px;" type="submit">Add Diagnosis</button>
-      </form>` : '<div class="alert alert-info">Only an assigned Doctor can edit SOAP notes or add diagnoses (Server-Side RBAC).</div>'}
+      </form>` : '<div class="alert alert-info">Only an assigned Doctor can edit clinical notes or add diagnoses.</div>'}
       <div style="margin-top:12px;">${e.diagnoses.map(d => `<div style="padding:6px 0;border-bottom:1px solid var(--border-light);"><span class="mono badge badge-info">${HMS.esc(d.icd_code)}</span> <strong>${HMS.esc(d.diagnosis_name)}</strong> (${HMS.esc(d.diagnosis_type)})</div>`).join('')}</div>
     </div>
 

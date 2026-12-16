@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Appointments & Slots{% endblock %}
-{% block page_title %}Appointments &amp; Dynamic Slot Engine{% endblock %}
-{% block page_subtitle %}Slots generated from DoctorSchedule (never hardcoded) · Atomic UNIQUE double-booking guard{% endblock %}
+{% block page_title %}Appointments{% endblock %}
+{% block page_subtitle %}Book and manage doctor appointments based on clinic schedules{% endblock %}
 {% block content %}
 {% if current_user.roles|select('in', ['ADMIN','RECEPTIONIST','PATIENT'])|list %}
 <div class="card">

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Billing & Payments{% endblock %}
-{% block page_title %}Billing, Settlement &amp; Reconciliation{% endblock %}
-{% block page_subtitle %}Server-authoritative ServiceCatalog tariffs · Settling a lab bill unlocks the linked Lab Order automatically{% endblock %}
+{% block page_title %}Billing &amp; Payments{% endblock %}
+{% block page_subtitle %}Generate invoices, record payments, and review collections{% endblock %}
 {% block topbar_actions %}
 <button class="btn btn-outline btn-sm" onclick="window.print()">Print Ledger</button>
 {% endblock %}
@@ -17,7 +17,7 @@
 
 {% if current_user.roles|select('in', ['ADMIN','CASHIER'])|list %}
 <div class="card">
-  <div class="card-header"><h2 class="card-title">Create Service Bill (Tariff-Locked)</h2></div>
+  <div class="card-header"><h2 class="card-title">Create Service Bill</h2></div>
   <form id="bill-form">
     <div class="form-grid">
       <div class="field"><label for="b-patient">Patient *</label><select id="b-patient" required></select></div>

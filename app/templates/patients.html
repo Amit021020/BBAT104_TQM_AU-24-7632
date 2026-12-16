@@ -1,27 +1,27 @@
 {% extends "base.html" %}
 {% block title %}Patients & UHID{% endblock %}
-{% block page_title %}Patients &amp; Permanent UHID Registry{% endblock %}
-{% block page_subtitle %}Pre-add fuzzy duplicate prevention (SR-PAT-002) · Optional synthetic ABHA attribute{% endblock %}
+{% block page_title %}Patients{% endblock %}
+{% block page_subtitle %}Search, register, and manage outpatient records{% endblock %}
 {% block content %}
 {% if current_user.roles|select('in', ['ADMIN','RECEPTIONIST'])|list %}
 <div class="card">
   <div class="card-header">
-    <h2 class="card-title">Register New Patient (Poka-Yoke Validated)</h2>
+    <h2 class="card-title">Register New Patient</h2>
     <span class="badge badge-info">UHID Auto-Generated</span>
   </div>
   <div id="dupe-warning" class="alert alert-warning" style="display:none;"></div>
   <form id="patient-form">
     <div class="form-grid">
-      <div class="field"><label for="p-name">Full Name *</label><input id="p-name" required minlength="2" placeholder="Synthetic full name"></div>
+      <div class="field"><label for="p-name">Full Name *</label><input id="p-name" required minlength="2" placeholder="Enter full name"></div>
       <div class="field"><label for="p-dob">Date of Birth *</label><input id="p-dob" type="date" required></div>
       <div class="field"><label for="p-gender">Gender *</label><select id="p-gender" required><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select></div>
       <div class="field"><label for="p-phone">Mobile Number (10-digit) *</label><input id="p-phone" required pattern="[6-9][0-9]{9}" placeholder="9811002001"></div>
-      <div class="field"><label for="p-email">Email</label><input id="p-email" type="email" placeholder="patient@example.test"></div>
+      <div class="field"><label for="p-email">Email</label><input id="p-email" type="email" placeholder="patient@example.com"></div>
       <div class="field"><label for="p-bg">Blood Group</label><select id="p-bg"><option value="">Unknown</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
       <div class="field"><label for="p-abha">Optional ABHA ID (14 digits)</label><input id="p-abha" placeholder="91-2345-6789-0123"></div>
       <div class="field"><label for="p-allergy">Known Allergies (comma-sep)</label><input id="p-allergy" placeholder="e.g. Penicillin, NSAID"></div>
       <div class="field"><label for="p-emerg">Emergency Contact</label><input id="p-emerg" placeholder="10-digit mobile"></div>
-      <div class="field"><label for="p-addr">Address</label><input id="p-addr" placeholder="City / Locality (synthetic)"></div>
+      <div class="field"><label for="p-addr">Address</label><input id="p-addr" placeholder="City / Locality"></div>
     </div>
     <div id="override-wrap" class="field" style="display:none;margin-top:10px;">
       <label for="p-override">Duplicate Override Reason (required only if proceeding despite match)</label>
@@ -30,7 +30,7 @@
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:14px;">
       <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;">
         <input id="p-consent" type="checkbox" checked style="width:auto;">
-        Patient consent recorded for synthetic OPD record (NABH PRE)
+        Patient consent recorded for outpatient care
       </label>
       <div class="btn-group">
         <button type="button" class="btn btn-outline" onclick="checkDuplicates()">Check Duplicates</button>
@@ -51,7 +51,7 @@
   </div>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>UHID</th><th>Full Name</th><th>DOB / Gender</th><th>Phone</th><th>Allergies</th><th>ABHA (Synthetic)</th><th>Action</th></tr></thead>
+      <thead><tr><th>UHID</th><th>Full Name</th><th>DOB / Gender</th><th>Phone</th><th>Allergies</th><th>ABHA ID</th><th>Action</th></tr></thead>
       <tbody id="patient-tbody"><tr><td colspan="7">Loading patients…</td></tr></tbody>
     </table>
   </div>

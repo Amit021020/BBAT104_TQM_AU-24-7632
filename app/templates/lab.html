@@ -1,11 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Lab & Diagnostics{% endblock %}
-{% block page_title %}Laboratory Workflow (Payment &amp; Verification Gated){% endblock %}
-{% block page_subtitle %}BILLING_PENDING orders are hard-blocked until paid · Unverified results cannot be released{% endblock %}
+{% block page_title %}Laboratory &amp; Diagnostics{% endblock %}
+{% block page_subtitle %}Track diagnostic orders, sample collection, results, and report release{% endblock %}
 {% block content %}
-<div class="alert alert-info">
-  <strong>Poka-Yoke Demo Tip:</strong> Try clicking <em>Attempt Collect (Test Gate)</em> on any <code>BILLING_PENDING</code> order to verify the server-side HTTP 409 Payment Gate!
-</div>
 <div class="card">
   <div class="card-header">
     <h2 class="card-title">Laboratory Orders Queue</h2>
@@ -44,7 +41,7 @@ async function loadLabs() {
 
     const btns = [];
     if (IS_LAB && lo.status === 'BILLING_PENDING') {
-      btns.push(`<button class="btn btn-outline btn-sm" onclick="advanceLab(${lo.id},'COLLECTED')">Attempt Collect (Test Gate)</button>`);
+      btns.push(`<button class="btn btn-outline btn-sm" onclick="advanceLab(${lo.id},'COLLECTED')">Collect Sample</button>`);
     }
     if (CAN_WAIVE && lo.status === 'BILLING_PENDING') {
       btns.push(`<button class="btn btn-danger btn-sm" onclick="waiveLab(${lo.id})">Emergency Waiver</button>`);
@@ -55,7 +52,6 @@ async function loadLabs() {
     if (IS_LAB && lo.status === 'ACCEPTED') btns.push(`<button class="btn btn-primary btn-sm" onclick="advanceLab(${lo.id},'PROCESSING')">Start Processing</button>`);
     if (IS_LAB && lo.status === 'PROCESSING') {
       btns.push(`<button class="btn btn-accent btn-sm" onclick="advanceLab(${lo.id},'VERIFIED')">Verify Results</button>`);
-      btns.push(`<button class="btn btn-outline btn-sm" onclick="advanceLab(${lo.id},'RELEASED')">Test Skip Release</button>`);
     }
     if (IS_LAB && lo.status === 'VERIFIED') btns.push(`<button class="btn btn-primary btn-sm" onclick="advanceLab(${lo.id},'RELEASED')">Release Report</button>`);
 

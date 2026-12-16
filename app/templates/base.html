@@ -14,10 +14,10 @@
   <aside class="sidebar">
     <div class="brand">
       <div class="brand-title"><span class="brand-mark">+</span>CareCore HMS</div>
-      <div class="brand-sub">BBAT104 · Q01 Improve Reliability</div>
+      <div class="brand-sub">Outpatient Management</div>
     </div>
 
-    <div class="nav-section">OPD Digital Journey</div>
+    <div class="nav-section">Hospital Operations</div>
     <ul class="nav-links">
       <li><a href="{{ url_for('pages.dashboard') }}" class="{{ 'active' if active_page=='dashboard' }}">Overview Dashboard</a></li>
       {% if roles|select('in', ['ADMIN','RECEPTIONIST','DOCTOR','NURSE','LAB_TECH','CASHIER','HOSPITAL_MANAGER'])|list %}
@@ -40,16 +40,16 @@
       {% endif %}
     </ul>
 
-    <div class="nav-section">TQM &amp; Q01 Reliability</div>
+    <div class="nav-section">Administration</div>
     <ul class="nav-links">
       {% if roles|select('in', ['ADMIN','QUALITY_MANAGER','HOSPITAL_MANAGER'])|list %}
-      <li><a href="{{ url_for('pages.quality_page') }}" class="{{ 'active' if active_page=='quality' }}">Quality, KPIs &amp; PDCA</a></li>
-      <li><a href="{{ url_for('pages.reliability_page') }}" class="{{ 'active' if active_page=='reliability' }}">Q01 Reliability Center</a></li>
+      <li><a href="{{ url_for('pages.quality_page') }}" class="{{ 'active' if active_page=='quality' }}">Quality &amp; Analytics</a></li>
+      <li><a href="{{ url_for('pages.reliability_page') }}" class="{{ 'active' if active_page=='reliability' }}">System Logs &amp; Backups</a></li>
       {% endif %}
       {% if 'ADMIN' in roles %}
-      <li><a href="{{ url_for('pages.admin_users_page') }}" class="{{ 'active' if active_page=='admin_users' }}">Users &amp; RBAC</a></li>
+      <li><a href="{{ url_for('pages.admin_users_page') }}" class="{{ 'active' if active_page=='admin_users' }}">User Management</a></li>
       {% endif %}
-      <li><a href="{{ url_for('pages.manual_page') }}" class="{{ 'active' if active_page=='manual' }}">User Manual &amp; SOP</a></li>
+      <li><a href="{{ url_for('pages.manual_page') }}" class="{{ 'active' if active_page=='manual' }}">Help &amp; User Guide</a></li>
     </ul>
 
     <div class="sidebar-footer">
@@ -65,10 +65,9 @@
     <header class="topbar">
       <div>
         <h1 class="page-title">{% block page_title %}CareCore HMS{% endblock %}</h1>
-        <p class="page-subtitle">{% block page_subtitle %}Reliability-first Outpatient Management System{% endblock %}</p>
+        <p class="page-subtitle">{% block page_subtitle %}Outpatient Hospital Management System{% endblock %}</p>
       </div>
       <div class="btn-group no-print">
-        <span class="badge badge-info">Synthetic Academic Data</span>
         {% block topbar_actions %}{% endblock %}
       </div>
     </header>

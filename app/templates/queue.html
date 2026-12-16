@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Live OPD Queue{% endblock %}
-{% block page_title %}Live OPD Queue &amp; Token Board{% endblock %}
-{% block page_subtitle %}Wait-time age tracking (PDCA-4 control) · One-click hand-off into triage &amp; consultation{% endblock %}
+{% block page_title %}Live OPD Queue{% endblock %}
+{% block page_subtitle %}Today's checked-in patients and current wait times{% endblock %}
 {% block topbar_actions %}
 <input id="q-date" type="date" style="width:auto;" onchange="loadQueue()">
 <button class="btn btn-outline btn-sm" onclick="loadQueue()">Refresh</button>

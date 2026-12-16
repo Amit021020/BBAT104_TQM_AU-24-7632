@@ -1,39 +1,32 @@
 {% extends "base.html" %}
-{% block title %}User Manual & SOP{% endblock %}
-{% block page_title %}User Manual, Workflow Guide &amp; Downtime SOP{% endblock %}
-{% block page_subtitle %}Quick reference for end-to-end OPD demonstration &amp; viva defense{% endblock %}
+{% block title %}Help & User Guide{% endblock %}
+{% block page_title %}Help &amp; User Guide{% endblock %}
+{% block page_subtitle %}Quick overview of hospital workflows, staff roles, and backups{% endblock %}
 {% block content %}
 <div class="grid-2">
   <div class="card">
-    <div class="card-header"><h2 class="card-title">End-to-End OPD Digital Journey (Demo Path)</h2></div>
+    <div class="card-header"><h2 class="card-title">Outpatient Workflow</h2></div>
     <ol style="padding-left:18px;margin:0;line-height:1.8;">
-      <li><strong>Receptionist</strong> (<code>reception</code>): Register a patient with duplicate detection &amp; UHID, then book a dynamic schedule-derived slot.</li>
-      <li><strong>Receptionist</strong>: Check in the patient → issues sequential daily queue token (<code>GEN-001</code>) and captures wait-start timestamp.</li>
-      <li><strong>Nurse</strong> (<code>nurse</code>): Start triage encounter from the Queue board and record validated vitals (critical alerts auto-flag).</li>
-      <li><strong>Doctor</strong> (<code>dr.mehta</code>): Review Patient Timeline &amp; allergies, enter SOAP + ICD-10 diagnosis, issue allergy-checked Rx, order lab tests (auto-creates <code>BILLING_PENDING</code> bill), schedule follow-up, and complete encounter.</li>
-      <li><strong>Lab Tech negative test</strong> (<code>labtech</code>): Attempt to collect/process the unpaid lab order → <strong>blocked with HTTP 409 Payment Gate</strong>!</li>
-      <li><strong>Cashier</strong> (<code>cashier</code>): Settle the pending bill via Cash/UPI/Card → linked lab order automatically unlocks to <code>PAID</code>!</li>
-      <li><strong>Lab Tech</strong>: Progress <code>PAID → COLLECTED → ACCEPTED → PROCESSING</code>, enter result, verify (<code>VERIFIED</code>), then release (<code>RELEASED</code>). Direct jump to <code>RELEASED</code> is blocked.</li>
-      <li><strong>Quality Manager</strong> (<code>quality</code>): Inspect live timestamp-derived KPIs, Defect Checksheet, Pareto/Fishbone charts, and PDCA tracker.</li>
-      <li><strong>System Admin</strong> (<code>admin</code>): Open <em>Q01 Reliability Center</em> → verify hash-chained Audit Log integrity, run a manual backup, inspect SHA-256 checksum, and run a safe restore drill.</li>
+      <li><strong>Reception</strong> (<code>reception</code>): Register patients (duplicates are automatically checked), book available doctor slots, and check patients in to generate queue tokens.</li>
+      <li><strong>Nursing</strong> (<code>nurse</code>): Pick up waiting patients from the Live Queue, start an encounter, and record vital signs.</li>
+      <li><strong>Doctors</strong> (<code>dr.mehta</code>): Review patient history and allergies, enter clinical notes and diagnoses, write prescriptions, order lab tests, and schedule follow-ups.</li>
+      <li><strong>Billing</strong> (<code>cashier</code>): Collect consultation and lab fees via Cash, UPI, or Card and print receipts. Paying a lab bill automatically enables processing.</li>
+      <li><strong>Laboratory</strong> (<code>labtech</code>): Collect specimens for paid orders, record results, verify findings, and release final reports to doctors and patients.</li>
+      <li><strong>Quality &amp; Management</strong> (<code>quality</code> / <code>manager</code>): Review wait times, lab turnaround, issues, and operational reports.</li>
+      <li><strong>Administration</strong> (<code>admin</code>): Manage staff accounts, review audit and error logs, and run database backups or restores.</li>
     </ol>
   </div>
 
   <div class="card">
-    <div class="card-header"><h2 class="card-title">Q01 Reliability Controls &amp; Contingency SOP</h2></div>
-    <p><strong>Auto Backup:</strong> Runs every 30 minutes via SQLite online backup API (safe under WAL mode) with SHA-256 sidecar checksums and retention pruning (14 auto backups kept).</p>
-    <p><strong>Audit Trail:</strong> Append-only SHA-256 hash-chained log protected by SQLite <code>BEFORE UPDATE / BEFORE DELETE</code> triggers. Run <em>Verify Integrity</em> anytime.</p>
-    <p><strong>Downtime / Recovery Procedure (CLI):</strong></p>
+    <div class="card-header"><h2 class="card-title">Backup &amp; Maintenance Commands</h2></div>
+    <p>Automated database backups run every 30 minutes with checksum verification and keep the 14 most recent automatic snapshots.</p>
     <pre style="background:#f1f5f9;padding:10px;border-radius:6px;overflow-x:auto;font-size:12px;">python scripts/backup_cli.py list
 python scripts/backup_cli.py backup --type MANUAL --notes "Pre-maintenance"
 python scripts/backup_cli.py verify &lt;BACKUP_ID&gt;
-python scripts/backup_cli.py restore &lt;BACKUP_ID&gt; --reason "Recovery drill"</pre>
+python scripts/backup_cli.py restore &lt;BACKUP_ID&gt; --reason "Database recovery"</pre>
     <div class="alert alert-warning" style="margin-top:12px;">
-      <strong>Downtime Fallback:</strong> During unplanned outage, switch desk to numbered paper contingency tokens/slips and record time-stamped entries after restoring the latest verified backup.
+      <strong>Downtime Fallback:</strong> If the system is unavailable, use numbered paper slips for check-ins and receipts, then enter them after restoring the latest verified backup.
     </div>
-    <p style="font-size:12px;color:var(--text-muted);margin-bottom:0;">
-      <strong>Compliance Note:</strong> Academic prototype using synthetic data only. NABH-informed &amp; ABDM-ready (FHIR R4 export adapter prototype).
-    </p>
   </div>
 </div>
 {% endblock %}

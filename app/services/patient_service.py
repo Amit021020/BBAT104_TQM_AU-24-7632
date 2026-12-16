@@ -51,7 +51,7 @@ def register_patient(db_path: str | Path, payload: dict, actor: dict, ip_address
     known_allergies = (payload.get("known_allergies") or "").strip()[:250]
     consent_given = 1 if payload.get("consent_given", True) in (True, 1, "1", "true", "on") else 0
     if not consent_given:
-        raise ValidationError("Patient consent must be recorded before registration (NABH PRE).")
+        raise ValidationError("Patient consent must be recorded before registration.")
 
     override_reason = (payload.get("duplicate_override_reason") or "").strip()
     reg_started = (payload.get("registration_started") or "").strip() or _utc_iso()

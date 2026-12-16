@@ -321,7 +321,7 @@ class AutoBackupScheduler:
                         self.db_path,
                         self.backup_dir,
                         backup_type="AUTO",
-                        notes="Scheduled automated Q01 backup",
+                        notes="Scheduled automated backup",
                         retention_count=self.retention_count,
                     )
             except Exception:
