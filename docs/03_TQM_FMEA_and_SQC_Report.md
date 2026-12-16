@@ -1,6 +1,6 @@
 # 03 — TQM Analysis, SIPOC, CTQ Tree, FMEA, SQC Tools & PDCA Report
 
-**System:** CareCore HMS (`BBAT104_TQM_AU-24-7632-v2`)  
+**System:** CareCore HMS (`BBAT104_TQM_AU-24-7632`)  
 **Assigned Quality Goal:** **Q01 — Improve Reliability**  
 **Data Source:** Single source of truth shared across `sqc/*.csv`, `docs/Stakeholder_Requirements_HMS.xlsx`, live SQLite tables, and `sqc/generate_sqc_charts.py`.
 

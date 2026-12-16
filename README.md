@@ -57,8 +57,8 @@ Strict layered separation (`Browser UI → Flask Blueprints / Security / CSRF / 
 ## Quickstart
 
 ```bash
-git clone https://github.com/Amit021020/BBAT104_TQM_AU-24-7632-v2.git
-cd BBAT104_TQM_AU-24-7632-v2
+git clone https://github.com/Amit021020/BBAT104_TQM_AU-24-7632.git
+cd BBAT104_TQM_AU-24-7632
 
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
@@ -104,6 +104,30 @@ python scripts/backup_cli.py restore <BACKUP_ID> --reason "Recovery drill"
 | Quality Manager | `quality` | `Quality@123` | Live KPIs, SQC Charts, Defect Checksheet, PDCA |
 | Hospital Manager | `manager` | `Manager@123` | Executive Dashboard, TAT Compliance, Emergency Waiver |
 | Patient | `patient.aarav` | `Patient@123` | Own Appointments, Bills & Released Lab Reports Only |
+
+---
+
+## Application Screenshots
+
+| Sign-In (Unique `bcrypt` Accounts & Q01 Overview) | Operations Dashboard (Live KPIs & Dept Volume) |
+|---|---|
+| ![Login Screen](docs/screenshots/01_login.png) | ![Dashboard](docs/screenshots/02_dashboard.png) |
+
+| Patients & Permanent UHID Registry | Appointments & Dynamic Slot Engine |
+|---|---|
+| ![Patients](docs/screenshots/03_patients.png) | ![Appointments](docs/screenshots/04_appointments.png) |
+
+| Live OPD Queue & SLA Wait-Age Badges | Billing, Settlement & Reconciliation |
+|---|---|
+| ![Queue](docs/screenshots/05_queue.png) | ![Billing](docs/screenshots/06_billing.png) |
+
+| Payment-Gated Lab Orders Queue | Q01 Reliability Command Center (Backups & Audit Chain) |
+|---|---|
+| ![Lab](docs/screenshots/07_lab.png) | ![Q01 Reliability Center](docs/screenshots/09_reliability.png) |
+
+### Quality Intelligence, SQC Charts & PDCA View
+
+![Quality & SQC Dashboard](docs/screenshots/08_quality.png)
 
 ---
 

@@ -1,6 +1,6 @@
 # 02 — Process Workflows, State Machines, Role-Permission Matrix, Architecture & ERD
 
-**System:** CareCore HMS (`BBAT104_TQM_AU-24-7632-v2`)  
+**System:** CareCore HMS (`BBAT104_TQM_AU-24-7632`)  
 **Quality Goal:** Q01 — Improve Reliability  
 
 ---

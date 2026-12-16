@@ -7,7 +7,7 @@
 **Registration No.:** `AU-24-7632` | **Roll No.:** `2410301002` (Last digit `2` → Hospital Management System)  
 **Assigned Quality Goal:** **Q01 — Improve Reliability**  
 **Selected Q01 Features (5/5 Implemented):** Auto Backup, Audit Log, Input Validation, Error Recovery, User Roles  
-**Repository:** `BBAT104_TQM_AU-24-7632-v2`  
+**Repository:** `BBAT104_TQM_AU-24-7632`  
 **Document Access / Revision Date:** 2026-12-16  
 
 ---
