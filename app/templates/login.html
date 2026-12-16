@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Sign In{% endblock %}
+{% block public_content %}
+<div class="login-screen">
+  <section class="login-hero">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:22px;">
+      <span class="brand-mark" style="width:36px;height:36px;font-size:20px;">+</span>
+      <span style="font-size:20px;font-weight:700;">CareCore HMS</span>
+    </div>
+    <h1>Reliable Outpatient Care, Built on TQM.</h1>
+    <p>
+      An end-to-end OPD Digital Journey developed for <strong>BBAT104: Fundamentals of Total Quality Management</strong>
+      (AU-24-7632 · Amrapali University), engineering all five <strong>Q01 — Improve Reliability</strong> controls directly into the architecture.
+    </p>
+    <div class="q01-pills">
+      <span class="q01-pill">Auto Backup + SHA-256</span>
+      <span class="q01-pill">Hash-Chained Audit Log</span>
+      <span class="q01-pill">Poka-Yoke Validation</span>
+      <span class="q01-pill">Atomic Error Recovery</span>
+      <span class="q01-pill">9-Role Server RBAC</span>
+    </div>
+    <p style="font-size:12px;color:#9dc0c9;margin-top:34px;">
+      NABH-informed &amp; ABDM-ready prototype · Strictly synthetic records (no real patient PHI or Aadhaar).
+    </p>
+  </section>
+
+  <section class="login-form-wrap">
+    <div class="login-card">
+      <h2 style="margin:0 0 4px;font-size:20px;">Staff &amp; Patient Sign In</h2>
+      <p style="margin:0 0 18px;font-size:13px;color:var(--text-muted);">Unique bcrypt-authenticated accounts with lockout protection.</p>
+
+      <div id="login-error" class="alert alert-danger" style="display:none;"></div>
+
+      <form id="login-form">
+        <div class="field" style="margin-bottom:12px;">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" required autocomplete="username" placeholder="e.g. admin, dr.mehta, reception">
+        </div>
+        <div class="field" style="margin-bottom:16px;">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Enter password">
+        </div>
+        <button id="login-btn" type="submit" class="btn btn-primary" style="width:100%;padding:10px;">Sign In</button>
+      </form>
+
+      <div class="demo-creds">
+        <strong>Synthetic Demo Accounts (click to autofill):</strong><br>
+        <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;">
+          <code onclick="fillLogin('admin','Admin@123')">admin</code>
+          <code onclick="fillLogin('reception','Recep@123')">reception</code>
+          <code onclick="fillLogin('dr.mehta','Doctor@123')">dr.mehta</code>
+          <code onclick="fillLogin('nurse','Nurse@123')">nurse</code>
+          <code onclick="fillLogin('cashier','Cashier@123')">cashier</code>
+          <code onclick="fillLogin('labtech','LabTech@123')">labtech</code>
+          <code onclick="fillLogin('quality','Quality@123')">quality</code>
+          <code onclick="fillLogin('manager','Manager@123')">manager</code>
+          <code onclick="fillLogin('patient.aarav','Patient@123')">patient.aarav</code>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function fillLogin(u, p) {
+  document.getElementById('username').value = u;
+  document.getElementById('password').value = p;
+}
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errEl = document.getElementById('login-error');
+  const btn = document.getElementById('login-btn');
+  errEl.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = 'Verifying…';
+  try {
+    await HMS.api('/api/auth/login', {
+      method: 'POST',
+      body: {
+        username: document.getElementById('username').value.trim(),
+        password: document.getElementById('password').value,
+      },
+    });
+    const next = new URLSearchParams(window.location.search).get('next');
+    window.location.href = (next && next.startsWith('/')) ? next : '/dashboard';
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = 'Sign In';
+  }
+});
+</script>
+{% endblock %}
