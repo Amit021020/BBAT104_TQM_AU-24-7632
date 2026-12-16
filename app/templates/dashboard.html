@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Operations &amp; Quality Overview{% endblock %}
+{% block page_subtitle %}Live operational counts, timestamp-derived KPIs &amp; Q01 reliability posture{% endblock %}
+{% block content %}
+<div id="reliability-banner" class="alert alert-success" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+  <span>Loading Q01 reliability status…</span>
+</div>
+
+<div class="grid-kpi" id="counts-grid">
+  <div class="stat-card"><div class="stat-label">Registered Patients</div><div class="stat-value" id="c-patients">—</div><div class="stat-meta">Unique permanent UHIDs</div></div>
+  <div class="stat-card"><div class="stat-label">Today's Appointments</div><div class="stat-value" id="c-apts">—</div><div class="stat-meta">Schedule-derived slots</div></div>
+  <div class="stat-card"><div class="stat-label">Waiting in Queue</div><div class="stat-value" id="c-waiting">—</div><div class="stat-meta">Checked-in active tokens</div></div>
+  <div class="stat-card"><div class="stat-label">Pending Lab Orders</div><div class="stat-value" id="c-labs">—</div><div class="stat-meta">Unfinished / payment-gated</div></div>
+  <div class="stat-card"><div class="stat-label">Pending Bills</div><div class="stat-value" id="c-bills">—</div><div class="stat-meta">Awaiting settlement</div></div>
+  <div class="stat-card"><div class="stat-label">Total Collected</div><div class="stat-value" id="c-rev">—</div><div class="stat-meta">Server-verified tariffs</div></div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Live Timestamp-Derived TQM KPIs</h2>
+      {% if current_user.roles|select('in', ['ADMIN','QUALITY_MANAGER','HOSPITAL_MANAGER'])|list %}
+      <a href="{{ url_for('pages.quality_page') }}" class="btn btn-outline btn-sm">Open SQC &amp; PDCA</a>
+      {% endif %}
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>KPI</th><th class="num">Actual</th><th class="num">Target</th><th>Samples</th><th>Status</th></tr></thead>
+        <tbody id="kpi-tbody"><tr><td colspan="5">Loading live KPIs…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Department OPD Volume</h2>
+      <span class="badge badge-neutral">All Time</span>
+    </div>
+    <div id="dept-bars">Loading…</div>
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border-light);">
+      <div class="card-title" style="margin-bottom:8px;">Quick Role Actions</div>
+      <div class="btn-group">
+        {% if current_user.roles|select('in', ['ADMIN','RECEPTIONIST','DOCTOR','NURSE'])|list %}
+        <a href="{{ url_for('pages.patients_page') }}" class="btn btn-primary btn-sm">Patients &amp; UHID</a>
+        {% endif %}
+        <a href="{{ url_for('pages.appointments_page') }}" class="btn btn-outline btn-sm">Appointments</a>
+        {% if current_user.roles|select('in', ['ADMIN','RECEPTIONIST','DOCTOR','NURSE','HOSPITAL_MANAGER'])|list %}
+        <a href="{{ url_for('pages.queue_page') }}" class="btn btn-outline btn-sm">Live Queue</a>
+        {% endif %}
+        {% if current_user.roles|select('in', ['ADMIN','DOCTOR','NURSE'])|list %}
+        <a href="{{ url_for('pages.consultations_page') }}" class="btn btn-outline btn-sm">Consultations</a>
+        {% endif %}
+        {% if current_user.roles|select('in', ['ADMIN','CASHIER','HOSPITAL_MANAGER','PATIENT'])|list %}
+        <a href="{{ url_for('pages.billing_page') }}" class="btn btn-outline btn-sm">Billing</a>
+        {% endif %}
+        <a href="{{ url_for('pages.lab_page') }}" class="btn btn-outline btn-sm">Lab Orders</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(async () => {
+  try {
+    const data = await HMS.api('/api/dashboard/summary');
+    const c = data.counts;
+    document.getElementById('c-patients').textContent = c.patients;
+    document.getElementById('c-apts').textContent = c.today_appointments;
+    document.getElementById('c-waiting').textContent = c.waiting_now;
+    document.getElementById('c-labs').textContent = c.pending_labs;
+    document.getElementById('c-bills').textContent = c.pending_bills;
+    document.getElementById('c-rev').textContent = HMS.fmtINR(c.revenue);
+
+    const r = data.reliability;
+    const banner = document.getElementById('reliability-banner');
+    banner.className = r.audit_intact ? 'alert alert-success' : 'alert alert-danger';
+    const bkpText = r.latest_backup
+      ? `Latest backup: <strong>${HMS.esc(r.latest_backup.backup_filename)}</strong> (${HMS.esc(r.latest_backup.integrity_status)})`
+      : 'No backups recorded yet — open Q01 Reliability Center to run baseline backup.';
+    banner.innerHTML = `
+      <div><strong>Q01 Reliability Status:</strong> Audit Hash-Chain ${r.audit_intact ? 'INTACT' : 'TAMPERED'} (${r.audit_checked} entries) · Open Defects: <strong>${c.open_defects}</strong> · Unresolved Errors: <strong>${c.unresolved_errors}</strong></div>
+      <div style="font-size:12px;">${bkpText}</div>
+    `;
+
+    const tbody = document.getElementById('kpi-tbody');
+    tbody.innerHTML = data.kpis.map(k => {
+      const valStr = k.value === null ? '—' : `${k.value} ${k.unit}`;
+      const op = k.direction === 'MAX' ? '≤' : '≥';
+      return `<tr>
+        <td><strong>${HMS.esc(k.kpi_name)}</strong></td>
+        <td class="num mono">${HMS.esc(valStr)}</td>
+        <td class="num mono">${op} ${k.threshold} ${HMS.esc(k.unit)}</td>
+        <td class="num">${k.sample_size}</td>
+        <td>${HMS.badge(k.status)}</td>
+      </tr>`;
+    }).join('');
+
+    const maxV = Math.max(1, ...data.dept_volume.map(d => d.visits));
+    document.getElementById('dept-bars').innerHTML = data.dept_volume.map(d => `
+      <div class="bar-row">
+        <div class="bar-meta"><span>${HMS.esc(d.name)}</span><strong>${d.visits} visits</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.round((d.visits / maxV) * 100)}%"></div></div>
+      </div>
+    `).join('');
+  } catch (err) {
+    HMS.toast(err.message, 'error');
+  }
+})();
+</script>
+{% endblock %}

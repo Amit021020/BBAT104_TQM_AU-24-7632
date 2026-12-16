@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Patient Timeline{% endblock %}
+{% block page_title %}Longitudinal Patient Timeline{% endblock %}
+{% block page_subtitle %}Unified chronological view linked to permanent UHID · FHIR R4 Prototype Export{% endblock %}
+{% block topbar_actions %}
+<button class="btn btn-outline btn-sm" onclick="window.print()">Print Summary</button>
+{% if current_user.roles|select('in', ['ADMIN','DOCTOR','HOSPITAL_MANAGER','PATIENT'])|list %}
+<button class="btn btn-accent btn-sm" onclick="viewFhir()">Export FHIR R4 JSON</button>
+{% endif %}
+{% endblock %}
+{% block content %}
+<div id="patient-header" class="card">Loading patient…</div>
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Encounters &amp; Diagnoses</h2></div>
+    <div id="enc-list">Loading…</div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Appointments &amp; Follow-Ups</h2></div>
+    <div id="apt-list">Loading…</div>
+  </div>
+</div>
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Prescriptions</h2></div>
+    <div id="rx-list">Loading…</div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Laboratory Orders &amp; Released Results</h2></div>
+    <div id="lab-list">Loading…</div>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Billing History</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Bill #</th><th>Status</th><th class="num">Total</th><th class="num">Paid</th><th>Initiated</th><th>Settled</th></tr></thead>
+      <tbody id="bill-tbody"></tbody>
+    </table>
+  </div>
+</div>
+<div id="fhir-card" class="card" style="display:none;">
+  <div class="card-header"><h2 class="card-title">HL7 FHIR R4 Bundle (P4 Interoperability Prototype — Synthetic)</h2></div>
+  <pre id="fhir-json" style="background:#0f172a;color:#e2e8f0;padding:14px;border-radius:6px;overflow-x:auto;font-size:11.5px;max-height:360px;"></pre>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const PID = {{ patient_id }};
+(async () => {
+  try {
+    const data = await HMS.api(`/api/patients/${PID}/timeline`);
+    const p = data.patient;
+    const t = data.timeline;
+    document.getElementById('patient-header').innerHTML = `
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div>
+          <div class="mono" style="color:var(--accent);font-weight:700;">${HMS.esc(p.uhid)}</div>
+          <h2 style="margin:2px 0;">${HMS.esc(p.full_name)}</h2>
+          <div style="color:var(--text-muted);font-size:13px;">
+            ${HMS.esc(p.gender)} · DOB ${HMS.esc(p.dob)} · Phone ${HMS.esc(p.phone)} · Blood: <strong>${HMS.esc(p.blood_group || '—')}</strong>
+            ${p.abha_id ? ` · ABHA (synthetic): <span class="mono">${HMS.esc(p.abha_id)}</span>` : ''}
+          </div>
+        </div>
+        <div>
+          ${p.known_allergies
+            ? `<div class="alert alert-danger" style="margin:0;"><strong>Allergies:</strong> ${HMS.esc(p.known_allergies)}</div>`
+            : `<span class="badge badge-success">No Known Allergies</span>`}
+        </div>
+      </div>
+    `;
+
+    document.getElementById('enc-list').innerHTML = t.encounters.length ? t.encounters.map(e => `
+      <div style="padding:10px 0;border-bottom:1px solid var(--border-light);">
+        <div style="display:flex;justify-content:space-between;"><strong>${HMS.esc(e.department_name)} · ${HMS.esc(e.doctor_name)}</strong>${HMS.badge(e.status)}</div>
+        <div style="font-size:12px;color:var(--text-muted);">${HMS.fmtDateTime(e.started_at)} — ${HMS.esc(e.chief_complaint)}</div>
+        ${e.assessment_notes ? `<div style="font-size:12.5px;margin-top:4px;">${HMS.esc(e.assessment_notes)}</div>` : ''}
+      </div>
+    `).join('') : '<p style="color:var(--text-muted);">No visible encounters for current role.</p>';
+
+    document.getElementById('apt-list').innerHTML = (t.appointments.length ? t.appointments.map(a => `
+      <div style="padding:8px 0;border-bottom:1px solid var(--border-light);display:flex;justify-content:space-between;align-items:center;">
+        <div><strong>${HMS.esc(a.appointment_date)} ${HMS.esc(a.slot_time)}</strong> · ${HMS.esc(a.doctor_name)}<div style="font-size:12px;color:var(--text-muted);">${HMS.esc(a.token_label || '')} ${HMS.esc(a.chief_complaint || '')}</div></div>
+        ${HMS.badge(a.status)}
+      </div>
+    `).join('') : '<p style="color:var(--text-muted);">No appointments.</p>')
+    + (t.follow_ups.length ? `<div style="margin-top:12px;"><strong>Scheduled Follow-Ups:</strong>${t.follow_ups.map(f => `<div style="font-size:12.5px;margin-top:4px;">${HMS.esc(f.follow_up_date)} — ${HMS.esc(f.instructions)}</div>`).join('')}</div>` : '');
+
+    document.getElementById('rx-list').innerHTML = t.prescriptions.length ? t.prescriptions.map(rx => `
+      <div style="padding:8px 0;border-bottom:1px solid var(--border-light);">
+        <div style="font-size:12px;color:var(--text-muted);">${HMS.fmtDateTime(rx.issued_at)} · ${HMS.esc(rx.doctor_name)}</div>
+        <ul style="margin:4px 0 0 16px;padding:0;">${rx.items.map(i => `<li><strong>${HMS.esc(i.generic_name)} ${HMS.esc(i.strength)}</strong> — ${HMS.esc(i.dose)} · ${HMS.esc(i.frequency)} for ${i.duration_days} days</li>`).join('')}</ul>
+      </div>
+    `).join('') : '<p style="color:var(--text-muted);">No prescriptions visible.</p>';
+
+    document.getElementById('lab-list').innerHTML = t.lab_orders.length ? t.lab_orders.map(lo => `
+      <div style="padding:8px 0;border-bottom:1px solid var(--border-light);">
+        <div style="display:flex;justify-content:space-between;"><strong class="mono">${HMS.esc(lo.order_number)}</strong>${HMS.badge(lo.status)}</div>
+        ${lo.items.map(i => `<div style="font-size:12.5px;">${HMS.esc(i.test_name)}: <strong>${HMS.esc(i.result_value ?? 'Pending')}</strong> ${HMS.esc(i.unit || '')} ${i.flag ? HMS.badge(i.flag) : ''}</div>`).join('')}
+      </div>
+    `).join('') : '<p style="color:var(--text-muted);">No lab orders.</p>';
+
+    document.getElementById('bill-tbody').innerHTML = t.bills.map(b => `
+      <tr>
+        <td class="mono">${HMS.esc(b.bill_number)}</td>
+        <td>${HMS.badge(b.status)}</td>
+        <td class="num">${HMS.fmtINR(b.total_amount)}</td>
+        <td class="num">${HMS.fmtINR(b.paid_amount)}</td>
+        <td>${HMS.fmtDateTime(b.initiated_at)}</td>
+        <td>${HMS.fmtDateTime(b.settled_at)}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="6">No bills recorded.</td></tr>';
+  } catch (err) {
+    document.getElementById('patient-header').innerHTML = `<div class="alert alert-danger">${HMS.esc(err.message)}</div>`;
+  }
+})();
+
+async function viewFhir() {
+  try {
+    const bundle = await HMS.api(`/api/patients/${PID}/fhir`);
+    document.getElementById('fhir-card').style.display = 'block';
+    document.getElementById('fhir-json').textContent = JSON.stringify(bundle, null, 2);
+    document.getElementById('fhir-card').scrollIntoView({ behavior: 'smooth' });
+  } catch (err) {
+    HMS.toast(err.message, 'error');
+  }
+}
+</script>
+{% endblock %}

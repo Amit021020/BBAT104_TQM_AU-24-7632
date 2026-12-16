@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Patients & UHID{% endblock %}
+{% block page_title %}Patients &amp; Permanent UHID Registry{% endblock %}
+{% block page_subtitle %}Pre-add fuzzy duplicate prevention (SR-PAT-002) · Optional synthetic ABHA attribute{% endblock %}
+{% block content %}
+{% if current_user.roles|select('in', ['ADMIN','RECEPTIONIST'])|list %}
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Register New Patient (Poka-Yoke Validated)</h2>
+    <span class="badge badge-info">UHID Auto-Generated</span>
+  </div>
+  <div id="dupe-warning" class="alert alert-warning" style="display:none;"></div>
+  <form id="patient-form">
+    <div class="form-grid">
+      <div class="field"><label for="p-name">Full Name *</label><input id="p-name" required minlength="2" placeholder="Synthetic full name"></div>
+      <div class="field"><label for="p-dob">Date of Birth *</label><input id="p-dob" type="date" required></div>
+      <div class="field"><label for="p-gender">Gender *</label><select id="p-gender" required><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select></div>
+      <div class="field"><label for="p-phone">Mobile Number (10-digit) *</label><input id="p-phone" required pattern="[6-9][0-9]{9}" placeholder="9811002001"></div>
+      <div class="field"><label for="p-email">Email</label><input id="p-email" type="email" placeholder="patient@example.test"></div>
+      <div class="field"><label for="p-bg">Blood Group</label><select id="p-bg"><option value="">Unknown</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
+      <div class="field"><label for="p-abha">Optional ABHA ID (14 digits)</label><input id="p-abha" placeholder="91-2345-6789-0123"></div>
+      <div class="field"><label for="p-allergy">Known Allergies (comma-sep)</label><input id="p-allergy" placeholder="e.g. Penicillin, NSAID"></div>
+      <div class="field"><label for="p-emerg">Emergency Contact</label><input id="p-emerg" placeholder="10-digit mobile"></div>
+      <div class="field"><label for="p-addr">Address</label><input id="p-addr" placeholder="City / Locality (synthetic)"></div>
+    </div>
+    <div id="override-wrap" class="field" style="display:none;margin-top:10px;">
+      <label for="p-override">Duplicate Override Reason (required only if proceeding despite match)</label>
+      <input id="p-override" placeholder="e.g. Confirmed twin / shared family phone number">
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:14px;">
+      <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;">
+        <input id="p-consent" type="checkbox" checked style="width:auto;">
+        Patient consent recorded for synthetic OPD record (NABH PRE)
+      </label>
+      <div class="btn-group">
+        <button type="button" class="btn btn-outline" onclick="checkDuplicates()">Check Duplicates</button>
+        <button type="submit" class="btn btn-primary">Register Patient</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Patient Directory</h2>
+    <div style="display:flex;gap:8px;width:320px;max-width:100%;">
+      <input id="search-q" placeholder="Search UHID, name, phone, ABHA…">
+      <button class="btn btn-outline btn-sm" onclick="loadPatients()">Search</button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>UHID</th><th>Full Name</th><th>DOB / Gender</th><th>Phone</th><th>Allergies</th><th>ABHA (Synthetic)</th><th>Action</th></tr></thead>
+      <tbody id="patient-tbody"><tr><td colspan="7">Loading patients…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const regStartTs = new Date().toISOString();
+
+async function loadPatients() {
+  const q = encodeURIComponent(document.getElementById('search-q').value.trim());
+  const data = await HMS.api(`/api/patients?q=${q}`);
+  const tbody = document.getElementById('patient-tbody');
+  if (!data.patients.length) {
+    tbody.innerHTML = '<tr><td colspan="7">No matching patients found.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.patients.map(p => `
+    <tr>
+      <td class="mono"><strong>${HMS.esc(p.uhid)}</strong></td>
+      <td>${HMS.esc(p.full_name)}</td>
+      <td>${HMS.esc(p.dob)} · ${HMS.esc(p.gender)}</td>
+      <td class="mono">${HMS.esc(p.phone)}</td>
+      <td>${p.known_allergies ? HMS.badge(p.known_allergies) : '<span style="color:var(--text-muted)">None</span>'}</td>
+      <td class="mono">${HMS.esc(p.abha_id || '—')}</td>
+      <td><a class="btn btn-outline btn-sm" href="/patients/${p.id}">Timeline</a></td>
+    </tr>
+  `).join('');
+}
+
+function getFormPayload() {
+  return {
+    full_name: document.getElementById('p-name').value.trim(),
+    dob: document.getElementById('p-dob').value,
+    gender: document.getElementById('p-gender').value,
+    phone: document.getElementById('p-phone').value.trim(),
+    email: document.getElementById('p-email').value.trim(),
+    blood_group: document.getElementById('p-bg').value,
+    abha_id: document.getElementById('p-abha').value.trim(),
+    known_allergies: document.getElementById('p-allergy').value.trim(),
+    emergency_contact: document.getElementById('p-emerg').value.trim(),
+    address: document.getElementById('p-addr').value.trim(),
+    consent_given: document.getElementById('p-consent').checked,
+    duplicate_override_reason: document.getElementById('p-override').value.trim(),
+    registration_started: regStartTs,
+  };
+}
+
+function showDupes(dupes) {
+  const warn = document.getElementById('dupe-warning');
+  const ov = document.getElementById('override-wrap');
+  if (!dupes || !dupes.length) {
+    warn.style.display = 'none';
+    ov.style.display = 'none';
+    return;
+  }
+  warn.style.display = 'block';
+  ov.style.display = 'flex';
+  warn.innerHTML = '<strong>Potential duplicate(s) detected:</strong> ' + dupes.map(d =>
+    `<a href="/patients/${d.id}" class="mono"><strong>${HMS.esc(d.uhid)}</strong></a> (${HMS.esc(d.full_name)}, ${HMS.esc(d.dob)}, ${HMS.esc(d.phone)})`
+  ).join(' · ') + ' — Verify existing UHID or provide an override reason below.';
+}
+
+async function checkDuplicates() {
+  try {
+    const res = await HMS.api('/api/patients/check-duplicate', { method: 'POST', body: getFormPayload() });
+    showDupes(res.duplicates);
+    if (!res.has_duplicates) HMS.toast('No matching duplicate patients found.', 'success');
+  } catch (err) {
+    HMS.toast(err.message, 'error');
+  }
+}
+
+const form = document.getElementById('patient-form');
+if (form) {
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const res = await HMS.api('/api/patients', { method: 'POST', body: getFormPayload() });
+      HMS.toast(`Registered ${res.patient.full_name} as ${res.patient.uhid}`, 'success');
+      form.reset();
+      document.getElementById('p-consent').checked = true;
+      showDupes([]);
+      loadPatients();
+    } catch (err) {
+      if (err.payload && err.payload.details && err.payload.details.duplicates) {
+        showDupes(err.payload.details.duplicates);
+      }
+      HMS.toast(err.message, 'error');
+    }
+  });
+}
+
+document.getElementById('search-q').addEventListener('keyup', (e) => { if (e.key === 'Enter') loadPatients(); });
+loadPatients();
+</script>
+{% endblock %}
