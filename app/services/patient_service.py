@@ -178,7 +178,7 @@ def get_patient_detail(db_path: str | Path, patient_id: int, actor: dict) -> dic
     roles = set(actor["roles"])
     if roles == {"PATIENT"}:
         timeline["lab_orders"] = [lo for lo in timeline["lab_orders"] if lo["status"] == "RELEASED"]
-    elif not (roles & {"DOCTOR", "NURSE", "ADMIN", "HOSPITAL_MANAGER", "PATIENT"}):
+    elif not (roles & {"DOCTOR", "ADMIN", "PATIENT"}):
         timeline["encounters"] = []
         timeline["diagnoses"] = []
         timeline["prescriptions"] = []

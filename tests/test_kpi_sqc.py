@@ -4,7 +4,7 @@ from __future__ import annotations
 
 
 def test_live_kpis_computed_from_timestamps(make_client):
-    qm = make_client("quality", "Quality@123")
+    qm = make_client("admin", "Admin@123")
     res = qm.get("/api/quality/kpis")
     assert res.status_code == 200
     kpis = {k["kpi_code"]: k for k in res.get_json()["kpis"]}
@@ -15,7 +15,7 @@ def test_live_kpis_computed_from_timestamps(make_client):
 
 
 def test_defect_checksheet_and_pdca_lifecycle(make_client):
-    qm = make_client("quality", "Quality@123")
+    qm = make_client("admin", "Admin@123")
     d = qm.post("/api/quality/defects", json={
         "category": "Queue Timeout Alert",
         "sub_cause": "Late triage reminder",

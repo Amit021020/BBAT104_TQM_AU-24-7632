@@ -6,7 +6,7 @@
 <button class="btn btn-outline btn-sm" onclick="window.print()">Print Ledger</button>
 {% endblock %}
 {% block content %}
-{% if current_user.roles|select('in', ['ADMIN','CASHIER','HOSPITAL_MANAGER'])|list %}
+{% if current_user.roles|select('in', ['ADMIN','CASHIER'])|list %}
 <div class="grid-kpi" id="bil-summary">
   <div class="stat-card"><div class="stat-label">Gross Billed</div><div class="stat-value" id="bs-gross">—</div></div>
   <div class="stat-card"><div class="stat-label">Total Collected</div><div class="stat-value" id="bs-paid">—</div></div>
@@ -50,7 +50,7 @@
 {% block scripts %}
 <script>
 const CAN_PAY = {{ 'true' if current_user.roles|select('in', ['ADMIN','CASHIER'])|list else 'false' }};
-const CAN_SUMMARY = {{ 'true' if current_user.roles|select('in', ['ADMIN','CASHIER','HOSPITAL_MANAGER'])|list else 'false' }};
+const CAN_SUMMARY = {{ 'true' if current_user.roles|select('in', ['ADMIN','CASHIER'])|list else 'false' }};
 
 async function init() {
   if (CAN_PAY) {

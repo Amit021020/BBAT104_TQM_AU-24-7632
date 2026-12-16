@@ -21,13 +21,13 @@ def dashboard_summary():
 
 
 @quality_bp.get("/quality/overview")
-@require_roles("ADMIN", "QUALITY_MANAGER", "HOSPITAL_MANAGER")
+@require_roles("ADMIN")
 def quality_overview():
     return jsonify(quality_service.list_quality_records(current_app.config["DATABASE_PATH"]))
 
 
 @quality_bp.get("/quality/kpis")
-@require_roles("ADMIN", "QUALITY_MANAGER", "HOSPITAL_MANAGER")
+@require_roles("ADMIN")
 def get_kpis():
     return jsonify({"kpis": quality_service.compute_live_kpis(current_app.config["DATABASE_PATH"])})
 
@@ -46,7 +46,7 @@ def log_defect():
 
 
 @quality_bp.patch("/quality/defects/<int:defect_id>")
-@require_roles("ADMIN", "QUALITY_MANAGER")
+@require_roles("ADMIN")
 def update_defect(defect_id: int):
     data = request.get_json(silent=True) or {}
     rec = quality_service.update_defect_status(
@@ -60,7 +60,7 @@ def update_defect(defect_id: int):
 
 
 @quality_bp.post("/quality/pdca")
-@require_roles("ADMIN", "QUALITY_MANAGER")
+@require_roles("ADMIN")
 def create_pdca():
     data = request.get_json(silent=True) or {}
     rec = quality_service.create_pdca_action(current_app.config["DATABASE_PATH"], data, g.user)
@@ -76,7 +76,7 @@ def report_incident():
 
 
 @quality_bp.get("/quality/charts/<path:filename>")
-@require_roles("ADMIN", "QUALITY_MANAGER", "HOSPITAL_MANAGER", "DOCTOR")
+@require_roles("ADMIN", "DOCTOR")
 def serve_chart(filename: str):
     charts_dir = Path(current_app.config["CHARTS_DIR"])
     return send_from_directory(str(charts_dir), filename)
@@ -84,7 +84,7 @@ def serve_chart(filename: str):
 
 # --- Q01 Reliability Endpoints ---
 @quality_bp.get("/reliability/audit")
-@require_roles("ADMIN", "QUALITY_MANAGER", "HOSPITAL_MANAGER")
+@require_roles("ADMIN")
 def audit_logs():
     raw_limit = request.args.get("limit", "120")
     try:
@@ -103,13 +103,13 @@ def audit_logs():
 
 
 @quality_bp.get("/reliability/audit/verify")
-@require_roles("ADMIN", "QUALITY_MANAGER", "HOSPITAL_MANAGER")
+@require_roles("ADMIN")
 def verify_audit():
     return jsonify(audit_service.verify_audit_chain(current_app.config["DATABASE_PATH"]))
 
 
 @quality_bp.get("/reliability/audit/export")
-@require_roles("ADMIN", "QUALITY_MANAGER")
+@require_roles("ADMIN")
 def export_audit_csv():
     logs = audit_service.list_audit_logs(current_app.config["DATABASE_PATH"], limit=500)
     buf = io.StringIO()
@@ -125,7 +125,7 @@ def export_audit_csv():
 
 
 @quality_bp.get("/reliability/errors")
-@require_roles("ADMIN", "QUALITY_MANAGER")
+@require_roles("ADMIN")
 def error_logs():
     return jsonify({"error_logs": audit_service.list_error_logs(current_app.config["DATABASE_PATH"])})
 
@@ -137,7 +137,7 @@ def resolve_error(error_id: int):
 
 
 @quality_bp.get("/reliability/backups")
-@require_roles("ADMIN", "QUALITY_MANAGER", "HOSPITAL_MANAGER")
+@require_roles("ADMIN")
 def list_backups():
     return jsonify({"backups": backup_service.list_backups(current_app.config["DATABASE_PATH"])})
 
@@ -158,7 +158,7 @@ def run_backup():
 
 
 @quality_bp.get("/reliability/backups/<int:backup_id>/verify")
-@require_roles("ADMIN", "QUALITY_MANAGER")
+@require_roles("ADMIN")
 def verify_backup(backup_id: int):
     return jsonify(backup_service.verify_backup_record(current_app.config["DATABASE_PATH"], backup_id))
 

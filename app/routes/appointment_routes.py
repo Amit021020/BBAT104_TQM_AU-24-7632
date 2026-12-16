@@ -24,7 +24,7 @@ def doctor_slots(doctor_id: int):
 
 
 @appointment_bp.get("/appointments")
-@require_roles("ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE", "HOSPITAL_MANAGER", "PATIENT")
+@require_roles("ADMIN", "RECEPTIONIST", "DOCTOR", "PATIENT")
 def list_appointments():
     appt_date = request.args.get("date") or None
     status = request.args.get("status") or None
@@ -54,7 +54,7 @@ def create_appointment():
 
 
 @appointment_bp.patch("/appointments/<int:appointment_id>/status")
-@require_roles("ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE", "PATIENT")
+@require_roles("ADMIN", "RECEPTIONIST", "DOCTOR", "PATIENT")
 def transition_status(appointment_id: int):
     data = request.get_json(silent=True) or {}
     apt = appointment_service.transition_appointment_status(
@@ -69,7 +69,7 @@ def transition_status(appointment_id: int):
 
 
 @appointment_bp.get("/queue")
-@require_roles("ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE", "HOSPITAL_MANAGER")
+@require_roles("ADMIN", "RECEPTIONIST", "DOCTOR")
 def get_queue():
     qdate = request.args.get("date") or None
     doc_raw = request.args.get("doctor_id")

@@ -4,7 +4,7 @@
 {% block page_subtitle %}Complete outpatient history, prescriptions, lab reports, and billing{% endblock %}
 {% block topbar_actions %}
 <button class="btn btn-outline btn-sm" onclick="window.print()">Print Summary</button>
-{% if current_user.roles|select('in', ['ADMIN','DOCTOR','HOSPITAL_MANAGER','PATIENT'])|list %}
+{% if current_user.roles|select('in', ['ADMIN','DOCTOR','PATIENT'])|list %}
 <button class="btn btn-accent btn-sm" onclick="viewFhir()">Export FHIR R4 JSON</button>
 {% endif %}
 {% endblock %}

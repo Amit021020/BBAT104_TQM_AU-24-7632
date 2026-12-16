@@ -192,7 +192,7 @@ def refund_or_cancel_bill(db_path: str | Path, bill_id: int, action: str, reason
     action_up = (action or "").strip().upper()
     if action_up not in {"CANCEL", "REFUND"}:
         raise ValidationError("Action must be CANCEL or REFUND.")
-    if not (set(actor["roles"]) & {"ADMIN", "HOSPITAL_MANAGER", "CASHIER"}):
+    if not (set(actor["roles"]) & {"ADMIN", "CASHIER"}):
         raise ForbiddenError("Not authorized to cancel or refund bills.")
 
     now_iso = _utc_iso()

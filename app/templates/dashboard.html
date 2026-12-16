@@ -1,111 +1,295 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
-{% block page_title %}Dashboard{% endblock %}
-{% block page_subtitle %}Daily hospital overview and operational metrics{% endblock %}
+{% block page_title %}
+  {% if current_user.primary_role == 'PATIENT' %}Welcome, {{ current_user.full_name }}
+  {% elif current_user.primary_role == 'DOCTOR' %}Doctor Dashboard
+  {% elif current_user.primary_role == 'RECEPTIONIST' %}Reception Dashboard
+  {% elif current_user.primary_role == 'CASHIER' %}Billing Dashboard
+  {% elif current_user.primary_role == 'LAB_TECH' %}Laboratory Dashboard
+  {% else %}Admin Dashboard{% endif %}
+{% endblock %}
+{% block page_subtitle %}
+  {% if current_user.primary_role == 'PATIENT' %}Your appointments, bills, released lab reports, and follow-ups{% if current_user.patient_uhid %} · {{ current_user.patient_uhid }}{% endif %}
+  {% elif current_user.primary_role == 'DOCTOR' %}Your waiting queue, appointments, and recent lab reports
+  {% elif current_user.primary_role == 'RECEPTIONIST' %}Today's appointments, check-ins, and patient queue
+  {% elif current_user.primary_role == 'CASHIER' %}Pending invoices, daily collections, and payment summary
+  {% elif current_user.primary_role == 'LAB_TECH' %}Authorized samples, orders in progress, and released reports
+  {% else %}Hospital overview, service metrics, and system status{% endif %}
+{% endblock %}
 {% block content %}
-<div id="reliability-banner" class="alert alert-success" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-  <span>Loading system status…</span>
-</div>
-
-<div class="grid-kpi" id="counts-grid">
-  <div class="stat-card"><div class="stat-label">Registered Patients</div><div class="stat-value" id="c-patients">—</div><div class="stat-meta">Active records</div></div>
-  <div class="stat-card"><div class="stat-label">Today's Appointments</div><div class="stat-value" id="c-apts">—</div><div class="stat-meta">Scheduled visits</div></div>
-  <div class="stat-card"><div class="stat-label">Waiting in Queue</div><div class="stat-value" id="c-waiting">—</div><div class="stat-meta">Checked-in patients</div></div>
-  <div class="stat-card"><div class="stat-label">Pending Lab Orders</div><div class="stat-value" id="c-labs">—</div><div class="stat-meta">In progress / pending</div></div>
-  <div class="stat-card"><div class="stat-label">Pending Bills</div><div class="stat-value" id="c-bills">—</div><div class="stat-meta">Awaiting payment</div></div>
-  <div class="stat-card"><div class="stat-label">Total Collected</div><div class="stat-value" id="c-rev">—</div><div class="stat-meta">Recorded payments</div></div>
-</div>
-
-<div class="grid-2">
-  <div class="card">
-    <div class="card-header">
-      <h2 class="card-title">Service Performance Metrics</h2>
-      {% if current_user.roles|select('in', ['ADMIN','QUALITY_MANAGER','HOSPITAL_MANAGER'])|list %}
-      <a href="{{ url_for('pages.quality_page') }}" class="btn btn-outline btn-sm">View Reports</a>
-      {% endif %}
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>KPI</th><th class="num">Actual</th><th class="num">Target</th><th>Samples</th><th>Status</th></tr></thead>
-        <tbody id="kpi-tbody"><tr><td colspan="5">Loading live KPIs…</td></tr></tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-header">
-      <h2 class="card-title">Department OPD Volume</h2>
-      <span class="badge badge-neutral">All Time</span>
-    </div>
-    <div id="dept-bars">Loading…</div>
-    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border-light);">
-      <div class="card-title" style="margin-bottom:8px;">Quick Role Actions</div>
-      <div class="btn-group">
-        {% if current_user.roles|select('in', ['ADMIN','RECEPTIONIST','DOCTOR','NURSE'])|list %}
-        <a href="{{ url_for('pages.patients_page') }}" class="btn btn-primary btn-sm">Patients &amp; UHID</a>
-        {% endif %}
-        <a href="{{ url_for('pages.appointments_page') }}" class="btn btn-outline btn-sm">Appointments</a>
-        {% if current_user.roles|select('in', ['ADMIN','RECEPTIONIST','DOCTOR','NURSE','HOSPITAL_MANAGER'])|list %}
-        <a href="{{ url_for('pages.queue_page') }}" class="btn btn-outline btn-sm">Live Queue</a>
-        {% endif %}
-        {% if current_user.roles|select('in', ['ADMIN','DOCTOR','NURSE'])|list %}
-        <a href="{{ url_for('pages.consultations_page') }}" class="btn btn-outline btn-sm">Consultations</a>
-        {% endif %}
-        {% if current_user.roles|select('in', ['ADMIN','CASHIER','HOSPITAL_MANAGER','PATIENT'])|list %}
-        <a href="{{ url_for('pages.billing_page') }}" class="btn btn-outline btn-sm">Billing</a>
-        {% endif %}
-        <a href="{{ url_for('pages.lab_page') }}" class="btn btn-outline btn-sm">Lab Orders</a>
-      </div>
-    </div>
-  </div>
+<div id="dash-root">
+  <div class="card"><p style="color:var(--text-muted);margin:0;">Loading dashboard…</p></div>
 </div>
 {% endblock %}
 {% block scripts %}
 <script>
-(async () => {
-  try {
-    const data = await HMS.api('/api/dashboard/summary');
-    const c = data.counts;
-    document.getElementById('c-patients').textContent = c.patients;
-    document.getElementById('c-apts').textContent = c.today_appointments;
-    document.getElementById('c-waiting').textContent = c.waiting_now;
-    document.getElementById('c-labs').textContent = c.pending_labs;
-    document.getElementById('c-bills').textContent = c.pending_bills;
-    document.getElementById('c-rev').textContent = HMS.fmtINR(c.revenue);
+function statCard(label, value, meta) {
+  return `<div class="stat-card"><div class="stat-label">${HMS.esc(label)}</div><div class="stat-value">${HMS.esc(value)}</div><div class="stat-meta">${HMS.esc(meta)}</div></div>`;
+}
 
-    const r = data.reliability;
-    const banner = document.getElementById('reliability-banner');
-    banner.className = r.audit_intact ? 'alert alert-success' : 'alert alert-danger';
-    const bkpText = r.latest_backup
-      ? `Latest backup: <strong>${HMS.esc(r.latest_backup.backup_filename)}</strong> (${HMS.esc(r.latest_backup.integrity_status)})`
-      : 'No backups recorded yet — open System Logs & Backups to run a backup.';
-    banner.innerHTML = `
+function renderPatient(d) {
+  const c = d.counts;
+  const aptRows = d.upcoming_appointments.map(a => `
+    <tr>
+      <td class="mono"><strong>${HMS.esc(a.appointment_date)}</strong><br>${HMS.esc(a.slot_time)}</td>
+      <td>${HMS.esc(a.doctor_name)}<br><span style="font-size:11.5px;color:var(--text-muted);">${HMS.esc(a.department_name)}</span></td>
+      <td class="mono">${HMS.esc(a.token_label || '—')}</td>
+      <td>${HMS.badge(a.status)}</td>
+    </tr>`).join('') || '<tr><td colspan="4">No upcoming appointments.</td></tr>';
+
+  const billRows = d.pending_bills.map(b => `
+    <tr>
+      <td class="mono">${HMS.esc(b.bill_number)}</td>
+      <td class="num mono">${HMS.fmtINR(b.balance_due)}</td>
+      <td>${HMS.badge(b.status)}</td>
+    </tr>`).join('') || '<tr><td colspan="3">No pending bills.</td></tr>';
+
+  const labRows = d.released_labs.map(l => `
+    <tr>
+      <td class="mono"><strong>${HMS.esc(l.order_number)}</strong></td>
+      <td>${HMS.esc(l.tests || '—')}</td>
+      <td>${HMS.fmtDateTime(l.released_at)}</td>
+    </tr>`).join('') || '<tr><td colspan="3">No released reports yet.</td></tr>';
+
+  const fuHtml = d.follow_ups.length
+    ? d.follow_ups.map(f => `<div style="padding:8px 0;border-bottom:1px solid var(--border-light);"><strong>${HMS.esc(f.follow_up_date)}</strong> · ${HMS.esc(f.doctor_name)}<div style="font-size:12px;color:var(--text-muted);">${HMS.esc(f.instructions)}</div></div>`).join('')
+    : '<p style="color:var(--text-muted);margin:0;">No scheduled follow-ups.</p>';
+
+  return `
+    <div class="grid-kpi">
+      ${statCard('Upcoming Appointments', c.upcoming_appointments, 'Booked & active visits')}
+      ${statCard('Pending Bills', c.pending_bills, 'Invoices awaiting payment')}
+      ${statCard('Released Lab Reports', c.released_reports, 'Verified & ready to view')}
+      ${statCard('Total Visits', c.total_visits, 'Completed & active consultations')}
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">My Upcoming Appointments</h2><a href="/appointments" class="btn btn-primary btn-sm">Book / View</a></div>
+        <div class="table-wrap"><table><thead><tr><th>Date / Time</th><th>Doctor</th><th>Token</th><th>Status</th></tr></thead><tbody>${aptRows}</tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">My Pending Bills</h2><a href="/billing" class="btn btn-outline btn-sm">View All Bills</a></div>
+        <div class="table-wrap"><table><thead><tr><th>Bill #</th><th class="num">Amount Due</th><th>Status</th></tr></thead><tbody>${billRows}</tbody></table></div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Released Lab Reports</h2><a href="/lab" class="btn btn-outline btn-sm">Open Reports</a></div>
+        <div class="table-wrap"><table><thead><tr><th>Order #</th><th>Tests</th><th>Released</th></tr></thead><tbody>${labRows}</tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Follow-Up Reminders</h2>${d.patient_id ? `<a href="/patients/${d.patient_id}" class="btn btn-outline btn-sm">Medical History</a>` : ''}</div>
+        ${fuHtml}
+      </div>
+    </div>`;
+}
+
+function renderReceptionist(d) {
+  const c = d.counts;
+  const rows = d.today_roster.map(a => `
+    <tr>
+      <td class="mono"><strong>${HMS.esc(a.slot_time)}</strong></td>
+      <td><a href="/patients/${a.patient_id}"><strong>${HMS.esc(a.patient_name)}</strong></a><br><span class="mono" style="font-size:11px;color:var(--text-muted);">${HMS.esc(a.uhid)}</span></td>
+      <td>${HMS.esc(a.doctor_name)}<br><span style="font-size:11.5px;color:var(--text-muted);">${HMS.esc(a.department_name)}</span></td>
+      <td class="mono">${HMS.esc(a.token_label || '—')}</td>
+      <td>${HMS.badge(a.status)}</td>
+    </tr>`).join('') || '<tr><td colspan="5">No appointments scheduled for today.</td></tr>';
+
+  return `
+    <div class="grid-kpi">
+      ${statCard("Today's Appointments", c.today_appointments, 'Scheduled for today')}
+      ${statCard('Waiting in Queue', c.waiting_now, 'Checked-in patients')}
+      ${statCard('Pending Confirmations', c.pending_confirm, 'Requested / held slots')}
+      ${statCard('Registered Patients', c.patients, 'Patient directory')}
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Today's Appointment Roster</h2>
+        <div class="btn-group">
+          <a href="/patients" class="btn btn-primary btn-sm">Register Patient</a>
+          <a href="/appointments" class="btn btn-outline btn-sm">Book Appointment</a>
+          <a href="/queue" class="btn btn-outline btn-sm">Live Queue</a>
+        </div>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Slot</th><th>Patient</th><th>Doctor / Dept</th><th>Token</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>
+    </div>`;
+}
+
+function renderDoctor(d) {
+  const c = d.counts;
+  const qRows = d.my_queue.map(q => `
+    <tr>
+      <td class="mono" style="font-weight:800;color:var(--primary);">${HMS.esc(q.token_label)}</td>
+      <td><strong>${HMS.esc(q.patient_name)}</strong><br><span class="mono" style="font-size:11px;color:var(--text-muted);">${HMS.esc(q.uhid)}</span></td>
+      <td>${q.known_allergies ? HMS.badge(q.known_allergies) : '—'}</td>
+      <td>${HMS.esc(q.chief_complaint || '—')}</td>
+      <td>${HMS.badge(q.status)}</td>
+      <td>${q.encounter_id
+        ? `<a href="/consultations?encounter_id=${q.encounter_id}" class="btn btn-primary btn-sm">Open</a>`
+        : `<a href="/queue" class="btn btn-accent btn-sm">Start</a>`}</td>
+    </tr>`).join('') || '<tr><td colspan="6">No patients waiting in your queue right now.</td></tr>';
+
+  const labRows = d.recent_labs.map(l => `
+    <tr>
+      <td class="mono">${HMS.esc(l.order_number)}</td>
+      <td><a href="/patients/${l.patient_id}">${HMS.esc(l.patient_name)}</a></td>
+      <td>${HMS.esc(l.tests || '—')}</td>
+      <td>${HMS.fmtDateTime(l.released_at)}</td>
+    </tr>`).join('') || '<tr><td colspan="4">No released lab reports yet.</td></tr>';
+
+  return `
+    <div class="grid-kpi">
+      ${statCard('My Waiting Patients', c.my_waiting, 'Ready in queue')}
+      ${statCard('My Appointments Today', c.my_today_appointments, 'Assigned visits')}
+      ${statCard('Active Encounters', c.active_encounters, 'In progress')}
+      ${statCard('Completed Today', c.completed_today, 'Finished consultations')}
+    </div>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">My Patient Queue Today</h2><a href="/consultations" class="btn btn-primary btn-sm">Consultations</a></div>
+      <div class="table-wrap"><table><thead><tr><th>Token</th><th>Patient</th><th>Allergies</th><th>Complaint</th><th>Status</th><th>Action</th></tr></thead><tbody>${qRows}</tbody></table></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Recent Released Lab Reports</h2><a href="/lab" class="btn btn-outline btn-sm">All Orders</a></div>
+      <div class="table-wrap"><table><thead><tr><th>Order #</th><th>Patient</th><th>Tests</th><th>Released</th></tr></thead><tbody>${labRows}</tbody></table></div>
+    </div>`;
+}
+
+function renderCashier(d) {
+  const c = d.counts;
+  const rows = d.pending_bills.map(b => `
+    <tr>
+      <td class="mono"><strong>${HMS.esc(b.bill_number)}</strong></td>
+      <td>${HMS.esc(b.patient_name)}<br><span class="mono" style="font-size:11px;color:var(--text-muted);">${HMS.esc(b.uhid)}</span></td>
+      <td class="num mono">${HMS.fmtINR(b.total_amount)}</td>
+      <td class="num mono"><strong>${HMS.fmtINR(b.balance_due)}</strong></td>
+      <td>${HMS.badge(b.status)}</td>
+    </tr>`).join('') || '<tr><td colspan="5">All invoices are settled.</td></tr>';
+
+  const modes = d.payment_modes.map(m => `
+    <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border-light);">
+      <span><strong>${HMS.esc(m.payment_mode)}</strong> <span style="color:var(--text-muted);font-size:12px;">(${m.tx_count} payments)</span></span>
+      <strong class="mono">${HMS.fmtINR(m.total)}</strong>
+    </div>`).join('') || '<p style="color:var(--text-muted);margin:0;">No payments recorded yet.</p>';
+
+  return `
+    <div class="grid-kpi">
+      ${statCard('Pending Bills', c.pending_bills, 'Awaiting collection')}
+      ${statCard('Paid Bills', c.paid_bills, 'Settled invoices')}
+      ${statCard('Total Collected', HMS.fmtINR(c.total_collected), 'Recorded payments')}
+      ${statCard('Gross Billed', HMS.fmtINR(c.gross_billed), 'Active invoices')}
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Pending Invoices</h2><a href="/billing" class="btn btn-primary btn-sm">Collect Payments</a></div>
+        <div class="table-wrap"><table><thead><tr><th>Bill #</th><th>Patient</th><th class="num">Total</th><th class="num">Due</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Collections by Payment Mode</h2></div>
+        ${modes}
+      </div>
+    </div>`;
+}
+
+function renderLabTech(d) {
+  const c = d.counts;
+  const rows = d.active_orders.map(lo => `
+    <tr>
+      <td class="mono"><strong>${HMS.esc(lo.order_number)}</strong><br>${HMS.badge(lo.priority)}</td>
+      <td>${HMS.esc(lo.patient_name)}<br><span class="mono" style="font-size:11px;color:var(--text-muted);">${HMS.esc(lo.uhid)}</span></td>
+      <td>${HMS.esc(lo.tests || '—')}</td>
+      <td>${HMS.badge(lo.bill_status || 'N/A')}</td>
+      <td>${HMS.badge(lo.status)}</td>
+    </tr>`).join('') || '<tr><td colspan="5">No pending laboratory orders.</td></tr>';
+
+  return `
+    <div class="grid-kpi">
+      ${statCard('Ready to Collect', c.ready_to_collect, 'Paid & authorized')}
+      ${statCard('In Processing', c.in_processing, 'Collected / testing')}
+      ${statCard('Awaiting Payment', c.awaiting_payment, 'Pending billing clearance')}
+      ${statCard('Released Reports', c.released_reports, 'Completed & verified')}
+    </div>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Active Laboratory Queue</h2><a href="/lab" class="btn btn-primary btn-sm">Open Lab Queue</a></div>
+      <div class="table-wrap"><table><thead><tr><th>Order #</th><th>Patient</th><th>Tests</th><th>Payment</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>
+    </div>`;
+}
+
+function renderAdmin(d) {
+  const c = d.counts;
+  const r = d.reliability;
+  const bannerClass = r.audit_intact ? 'alert alert-success' : 'alert alert-danger';
+  const bkpText = r.latest_backup
+    ? `Latest backup: <strong>${HMS.esc(r.latest_backup.backup_filename)}</strong> (${HMS.esc(r.latest_backup.integrity_status)})`
+    : 'No backups recorded yet — open System Logs & Backups to run a backup.';
+  const kpiRows = d.kpis.map(k => {
+    const valStr = k.value === null ? '—' : `${k.value} ${k.unit}`;
+    const op = k.direction === 'MAX' ? '≤' : '≥';
+    return `<tr>
+      <td><strong>${HMS.esc(k.kpi_name)}</strong></td>
+      <td class="num mono">${HMS.esc(valStr)}</td>
+      <td class="num mono">${op} ${k.threshold} ${HMS.esc(k.unit)}</td>
+      <td class="num">${k.sample_size}</td>
+      <td>${HMS.badge(k.status)}</td>
+    </tr>`;
+  }).join('');
+  const maxV = Math.max(1, ...d.dept_volume.map(x => x.visits));
+  const bars = d.dept_volume.map(x => `
+    <div class="bar-row">
+      <div class="bar-meta"><span>${HMS.esc(x.name)}</span><strong>${x.visits} visits</strong></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round((x.visits / maxV) * 100)}%"></div></div>
+    </div>`).join('');
+
+  return `
+    <div class="${bannerClass}" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
       <div><strong>System Status:</strong> Audit log ${r.audit_intact ? 'verified' : 'attention needed'} (${r.audit_checked} entries) · Open Issues: <strong>${c.open_defects}</strong> · Errors: <strong>${c.unresolved_errors}</strong></div>
       <div style="font-size:12px;">${bkpText}</div>
-    `;
-
-    const tbody = document.getElementById('kpi-tbody');
-    tbody.innerHTML = data.kpis.map(k => {
-      const valStr = k.value === null ? '—' : `${k.value} ${k.unit}`;
-      const op = k.direction === 'MAX' ? '≤' : '≥';
-      return `<tr>
-        <td><strong>${HMS.esc(k.kpi_name)}</strong></td>
-        <td class="num mono">${HMS.esc(valStr)}</td>
-        <td class="num mono">${op} ${k.threshold} ${HMS.esc(k.unit)}</td>
-        <td class="num">${k.sample_size}</td>
-        <td>${HMS.badge(k.status)}</td>
-      </tr>`;
-    }).join('');
-
-    const maxV = Math.max(1, ...data.dept_volume.map(d => d.visits));
-    document.getElementById('dept-bars').innerHTML = data.dept_volume.map(d => `
-      <div class="bar-row">
-        <div class="bar-meta"><span>${HMS.esc(d.name)}</span><strong>${d.visits} visits</strong></div>
-        <div class="bar-track"><div class="bar-fill" style="width:${Math.round((d.visits / maxV) * 100)}%"></div></div>
+    </div>
+    <div class="grid-kpi">
+      ${statCard('Registered Patients', c.patients, 'Active records')}
+      ${statCard("Today's Appointments", c.today_appointments, 'Scheduled visits')}
+      ${statCard('Waiting in Queue', c.waiting_now, 'Checked-in patients')}
+      ${statCard('Pending Lab Orders', c.pending_labs, 'In progress / pending')}
+      ${statCard('Pending Bills', c.pending_bills, 'Awaiting payment')}
+      ${statCard('Total Collected', HMS.fmtINR(c.revenue), 'Recorded payments')}
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Service Performance Metrics</h2><a href="/quality" class="btn btn-outline btn-sm">View Reports</a></div>
+        <div class="table-wrap"><table><thead><tr><th>Metric</th><th class="num">Actual</th><th class="num">Target</th><th class="num">Samples</th><th>Status</th></tr></thead><tbody>${kpiRows}</tbody></table></div>
       </div>
-    `).join('');
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Department OPD Volume</h2><span class="badge badge-neutral">All Time</span></div>
+        ${bars}
+        <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border-light);">
+          <div class="card-title" style="margin-bottom:8px;">Quick Actions</div>
+          <div class="btn-group">
+            <a href="/patients" class="btn btn-primary btn-sm">Patients</a>
+            <a href="/appointments" class="btn btn-outline btn-sm">Appointments</a>
+            <a href="/billing" class="btn btn-outline btn-sm">Billing</a>
+            <a href="/lab" class="btn btn-outline btn-sm">Lab</a>
+            <a href="/reliability" class="btn btn-outline btn-sm">Logs &amp; Backups</a>
+            <a href="/admin/users" class="btn btn-outline btn-sm">Users</a>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+(async () => {
+  const root = document.getElementById('dash-root');
+  try {
+    const data = await HMS.api('/api/dashboard/summary');
+    const renderers = {
+      PATIENT: renderPatient,
+      RECEPTIONIST: renderReceptionist,
+      DOCTOR: renderDoctor,
+      CASHIER: renderCashier,
+      LAB_TECH: renderLabTech,
+      ADMIN: renderAdmin,
+    };
+    root.innerHTML = (renderers[data.role] || renderAdmin)(data);
   } catch (err) {
-    HMS.toast(err.message, 'error');
+    root.innerHTML = `<div class="alert alert-danger">${HMS.esc(err.message)}</div>`;
   }
 })();
 </script>

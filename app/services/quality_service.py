@@ -104,7 +104,270 @@ def compute_live_kpis(db_path: str | Path) -> list[dict]:
 
 
 def get_dashboard_summary(db_path: str | Path, actor: dict) -> dict:
+    """Return strictly role-scoped dashboard data (never leak unrelated hospital metrics)."""
     today_str = date.today().isoformat()
+    role = actor["primary_role"]
+
+    if role == "PATIENT":
+        pid = actor.get("patient_id")
+        with get_connection(db_path) as conn:
+            upcoming_apts = rows_to_dicts(
+                conn.execute(
+                    """
+                    SELECT a.id, a.appointment_date, a.slot_time, a.status, a.chief_complaint,
+                           d.full_name AS doctor_name, dept.name AS department_name, q.token_label
+                    FROM appointments a
+                    JOIN doctors d ON d.id = a.doctor_id
+                    JOIN departments dept ON dept.id = a.department_id
+                    LEFT JOIN queue_tokens q ON q.appointment_id = a.id
+                    WHERE a.patient_id = ? AND a.status NOT IN ('CANCELLED', 'NO_SHOW', 'COMPLETED')
+                    ORDER BY a.appointment_date ASC, a.slot_time ASC
+                    LIMIT 10
+                    """,
+                    (pid,),
+                ).fetchall()
+            )
+            pending_bills = rows_to_dicts(
+                conn.execute(
+                    """
+                    SELECT id, bill_number, total_amount, paid_amount,
+                           ROUND(total_amount - paid_amount, 2) AS balance_due, status, initiated_at
+                    FROM bills
+                    WHERE patient_id = ? AND status IN ('PENDING', 'PARTIALLY_PAID')
+                    ORDER BY initiated_at DESC
+                    LIMIT 10
+                    """,
+                    (pid,),
+                ).fetchall()
+            )
+            released_labs = rows_to_dicts(
+                conn.execute(
+                    """
+                    SELECT lo.id, lo.order_number, lo.released_at, d.full_name AS doctor_name,
+                           GROUP_CONCAT(loi.test_name, ', ') AS tests
+                    FROM lab_orders lo
+                    JOIN doctors d ON d.id = lo.doctor_id
+                    LEFT JOIN lab_order_items loi ON loi.lab_order_id = lo.id
+                    WHERE lo.patient_id = ? AND lo.status = 'RELEASED'
+                    GROUP BY lo.id
+                    ORDER BY lo.released_at DESC
+                    LIMIT 10
+                    """,
+                    (pid,),
+                ).fetchall()
+            )
+            total_visits = conn.execute(
+                "SELECT COUNT(*) AS c FROM encounters WHERE patient_id = ?", (pid,)
+            ).fetchone()["c"]
+            follow_ups = rows_to_dicts(
+                conn.execute(
+                    """
+                    SELECT f.follow_up_date, f.instructions, d.full_name AS doctor_name
+                    FROM follow_ups f
+                    JOIN doctors d ON d.id = f.doctor_id
+                    WHERE f.patient_id = ? AND f.status = 'SCHEDULED'
+                    ORDER BY f.follow_up_date ASC
+                    LIMIT 5
+                    """,
+                    (pid,),
+                ).fetchall()
+            )
+        return {
+            "role": "PATIENT",
+            "patient_id": pid,
+            "patient_uhid": actor.get("patient_uhid"),
+            "counts": {
+                "upcoming_appointments": len(upcoming_apts),
+                "pending_bills": len(pending_bills),
+                "released_reports": len(released_labs),
+                "total_visits": total_visits,
+            },
+            "upcoming_appointments": upcoming_apts,
+            "pending_bills": pending_bills,
+            "released_labs": released_labs,
+            "follow_ups": follow_ups,
+        }
+
+    if role == "RECEPTIONIST":
+        with get_connection(db_path) as conn:
+            today_apts = conn.execute("SELECT COUNT(*) AS c FROM appointments WHERE appointment_date = ?", (today_str,)).fetchone()["c"]
+            waiting_now = conn.execute("SELECT COUNT(*) AS c FROM queue_tokens WHERE queue_date = ? AND status = 'WAITING'", (today_str,)).fetchone()["c"]
+            pending_confirm = conn.execute("SELECT COUNT(*) AS c FROM appointments WHERE status IN ('REQUESTED','HELD')").fetchone()["c"]
+            patient_count = conn.execute("SELECT COUNT(*) AS c FROM patients").fetchone()["c"]
+            roster = rows_to_dicts(
+                conn.execute(
+                    """
+                    SELECT a.id, a.slot_time, a.status, p.id AS patient_id, p.uhid, p.full_name AS patient_name,
+                           d.full_name AS doctor_name, dept.name AS department_name, q.token_label
+                    FROM appointments a
+                    JOIN patients p ON p.id = a.patient_id
+                    JOIN doctors d ON d.id = a.doctor_id
+                    JOIN departments dept ON dept.id = a.department_id
+                    LEFT JOIN queue_tokens q ON q.appointment_id = a.id
+                    WHERE a.appointment_date = ?
+                    ORDER BY a.slot_time ASC
+                    LIMIT 20
+                    """,
+                    (today_str,),
+                ).fetchall()
+            )
+        return {
+            "role": "RECEPTIONIST",
+            "counts": {
+                "today_appointments": today_apts,
+                "waiting_now": waiting_now,
+                "pending_confirm": pending_confirm,
+                "patients": patient_count,
+            },
+            "today_roster": roster,
+        }
+
+    if role == "DOCTOR":
+        doc_id = actor.get("doctor_id")
+        with get_connection(db_path) as conn:
+            waiting_now = conn.execute(
+                "SELECT COUNT(*) AS c FROM queue_tokens WHERE doctor_id = ? AND queue_date = ? AND status = 'WAITING'",
+                (doc_id, today_str),
+            ).fetchone()["c"]
+            today_apts = conn.execute(
+                "SELECT COUNT(*) AS c FROM appointments WHERE doctor_id = ? AND appointment_date = ?",
+                (doc_id, today_str),
+            ).fetchone()["c"]
+            active_enc = conn.execute(
+                "SELECT COUNT(*) AS c FROM encounters WHERE doctor_id = ? AND status = 'IN_PROGRESS'",
+                (doc_id,),
+            ).fetchone()["c"]
+            completed_today = conn.execute(
+                "SELECT COUNT(*) AS c FROM appointments WHERE doctor_id = ? AND appointment_date = ? AND status = 'COMPLETED'",
+                (doc_id, today_str),
+            ).fetchone()["c"]
+            my_queue = rows_to_dicts(
+                conn.execute(
+                    """
+                    SELECT q.token_label, q.status, a.id AS appointment_id, a.slot_time, a.chief_complaint,
+                           p.id AS patient_id, p.uhid, p.full_name AS patient_name, p.known_allergies,
+                           e.id AS encounter_id
+                    FROM queue_tokens q
+                    JOIN appointments a ON a.id = q.appointment_id
+                    JOIN patients p ON p.id = a.patient_id
+                    LEFT JOIN encounters e ON e.appointment_id = a.id
+                    WHERE q.doctor_id = ? AND q.queue_date = ? AND q.status IN ('WAITING','CALLED','IN_CONSULTATION')
+                    ORDER BY q.token_number ASC
+                    LIMIT 15
+                    """,
+                    (doc_id, today_str),
+                ).fetchall()
+            )
+            recent_labs = rows_to_dicts(
+                conn.execute(
+                    """
+                    SELECT lo.order_number, lo.status, lo.released_at, p.id AS patient_id, p.full_name AS patient_name,
+                           GROUP_CONCAT(loi.test_name, ', ') AS tests
+                    FROM lab_orders lo
+                    JOIN patients p ON p.id = lo.patient_id
+                    LEFT JOIN lab_order_items loi ON loi.lab_order_id = lo.id
+                    WHERE lo.doctor_id = ? AND lo.status = 'RELEASED'
+                    GROUP BY lo.id
+                    ORDER BY lo.released_at DESC
+                    LIMIT 8
+                    """,
+                    (doc_id,),
+                ).fetchall()
+            )
+        return {
+            "role": "DOCTOR",
+            "counts": {
+                "my_waiting": waiting_now,
+                "my_today_appointments": today_apts,
+                "active_encounters": active_enc,
+                "completed_today": completed_today,
+            },
+            "my_queue": my_queue,
+            "recent_labs": recent_labs,
+        }
+
+    if role == "CASHIER":
+        with get_connection(db_path) as conn:
+            totals = conn.execute(
+                """
+                SELECT
+                    ROUND(COALESCE(SUM(total_amount), 0), 2) AS gross_billed,
+                    ROUND(COALESCE(SUM(paid_amount), 0), 2) AS total_collected,
+                    SUM(CASE WHEN status IN ('PENDING','PARTIALLY_PAID') THEN 1 ELSE 0 END) AS pending_bills,
+                    SUM(CASE WHEN status = 'PAID' THEN 1 ELSE 0 END) AS paid_bills
+                FROM bills WHERE status != 'CANCELLED'
+                """
+            ).fetchone()
+            pending_list = rows_to_dicts(
+                conn.execute(
+                    """
+                    SELECT b.id, b.bill_number, b.total_amount, b.paid_amount,
+                           ROUND(b.total_amount - b.paid_amount, 2) AS balance_due,
+                           b.status, b.initiated_at, p.uhid, p.full_name AS patient_name
+                    FROM bills b
+                    JOIN patients p ON p.id = b.patient_id
+                    WHERE b.status IN ('PENDING','PARTIALLY_PAID')
+                    ORDER BY b.initiated_at DESC
+                    LIMIT 15
+                    """
+                ).fetchall()
+            )
+            by_mode = rows_to_dicts(
+                conn.execute(
+                    """
+                    SELECT payment_mode, ROUND(SUM(amount), 2) AS total, COUNT(*) AS tx_count
+                    FROM payments WHERE payment_type = 'PAYMENT'
+                    GROUP BY payment_mode
+                    ORDER BY total DESC
+                    """
+                ).fetchall()
+            )
+        return {
+            "role": "CASHIER",
+            "counts": {
+                "pending_bills": totals["pending_bills"] or 0,
+                "paid_bills": totals["paid_bills"] or 0,
+                "total_collected": totals["total_collected"],
+                "gross_billed": totals["gross_billed"],
+            },
+            "pending_bills": pending_list,
+            "payment_modes": by_mode,
+        }
+
+    if role == "LAB_TECH":
+        with get_connection(db_path) as conn:
+            ready_count = conn.execute("SELECT COUNT(*) AS c FROM lab_orders WHERE status IN ('PAID','SAMPLE_PENDING')").fetchone()["c"]
+            processing_count = conn.execute("SELECT COUNT(*) AS c FROM lab_orders WHERE status IN ('COLLECTED','ACCEPTED','PROCESSING')").fetchone()["c"]
+            awaiting_pay = conn.execute("SELECT COUNT(*) AS c FROM lab_orders WHERE status = 'BILLING_PENDING'").fetchone()["c"]
+            released_count = conn.execute("SELECT COUNT(*) AS c FROM lab_orders WHERE status = 'RELEASED'").fetchone()["c"]
+            active_orders = rows_to_dicts(
+                conn.execute(
+                    """
+                    SELECT lo.id, lo.order_number, lo.priority, lo.status, p.uhid, p.full_name AS patient_name,
+                           b.status AS bill_status, GROUP_CONCAT(loi.test_name, ', ') AS tests
+                    FROM lab_orders lo
+                    JOIN patients p ON p.id = lo.patient_id
+                    LEFT JOIN bills b ON b.id = lo.bill_id
+                    LEFT JOIN lab_order_items loi ON loi.lab_order_id = lo.id
+                    WHERE lo.status NOT IN ('RELEASED','CANCELLED')
+                    GROUP BY lo.id
+                    ORDER BY lo.priority DESC, lo.id DESC
+                    LIMIT 20
+                    """
+                ).fetchall()
+            )
+        return {
+            "role": "LAB_TECH",
+            "counts": {
+                "ready_to_collect": ready_count,
+                "in_processing": processing_count,
+                "awaiting_payment": awaiting_pay,
+                "released_reports": released_count,
+            },
+            "active_orders": active_orders,
+        }
+
+    # ADMIN — full hospital operational overview, KPIs & system health
     with get_connection(db_path) as conn:
         patient_count = conn.execute("SELECT COUNT(*) AS c FROM patients").fetchone()["c"]
         today_apts = conn.execute("SELECT COUNT(*) AS c FROM appointments WHERE appointment_date = ?", (today_str,)).fetchone()["c"]
@@ -131,6 +394,7 @@ def get_dashboard_summary(db_path: str | Path, actor: dict) -> dict:
     chain = verify_audit_chain(db_path)
     kpis = compute_live_kpis(db_path)
     return {
+        "role": "ADMIN",
         "counts": {
             "patients": patient_count,
             "today_appointments": today_apts,
@@ -149,7 +413,6 @@ def get_dashboard_summary(db_path: str | Path, actor: dict) -> dict:
             "audit_checked": chain["checked_entries"],
             "latest_backup": dict(latest_backup) if latest_backup else None,
         },
-        "role": actor["primary_role"],
     }
 
 

@@ -7,7 +7,6 @@ from datetime import date, timedelta
 
 def test_full_end_to_end_opd_journey(make_client):
     rec = make_client("reception", "Recep@123")
-    nurse = make_client("nurse", "Nurse@123")
     doc = make_client("dr.mehta", "Doctor@123")
     cashier = make_client("cashier", "Cashier@123")
     lab = make_client("labtech", "LabTech@123")
@@ -20,10 +19,10 @@ def test_full_end_to_end_opd_journey(make_client):
     }).get_json()["appointment"]
     assert rec.patch(f"/api/appointments/{apt['id']}/status", json={"status": "CHECKED_IN"}).status_code == 200
 
-    # 2. Nurse starts encounter & records vitals (invalid BP rejected first!)
-    enc = nurse.post(f"/api/appointments/{apt['id']}/start-encounter").get_json()["encounter"]
-    assert nurse.post(f"/api/encounters/{enc['id']}/vitals", json={"systolic_bp": 70, "diastolic_bp": 110}).status_code == 400
-    v_res = nurse.post(f"/api/encounters/{enc['id']}/vitals", json={"systolic_bp": 122, "diastolic_bp": 78, "heart_rate": 84, "temperature_c": 38.1, "spo2_pct": 97})
+    # 2. Doctor starts encounter & records vitals (invalid BP rejected first!)
+    enc = doc.post(f"/api/appointments/{apt['id']}/start-encounter").get_json()["encounter"]
+    assert doc.post(f"/api/encounters/{enc['id']}/vitals", json={"systolic_bp": 70, "diastolic_bp": 110}).status_code == 400
+    v_res = doc.post(f"/api/encounters/{enc['id']}/vitals", json={"systolic_bp": 122, "diastolic_bp": 78, "heart_rate": 84, "temperature_c": 38.1, "spo2_pct": 97})
     assert v_res.status_code == 201
 
     # 3. Doctor adds diagnosis & tests allergy guard (Amoxicillin = Penicillin allergy -> blocked!)

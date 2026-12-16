@@ -11,7 +11,7 @@ patient_bp = Blueprint("patients", __name__, url_prefix="/api/patients")
 
 
 @patient_bp.get("")
-@require_roles("ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE", "LAB_TECH", "CASHIER", "HOSPITAL_MANAGER")
+@require_roles("ADMIN", "RECEPTIONIST", "DOCTOR", "LAB_TECH", "CASHIER")
 def list_patients():
     query = request.args.get("q", "")
     items = patient_service.search_patients(current_app.config["DATABASE_PATH"], query=query)
@@ -68,7 +68,7 @@ def update_patient(patient_id: int):
 
 
 @patient_bp.get("/<int:patient_id>/fhir")
-@require_roles("ADMIN", "DOCTOR", "HOSPITAL_MANAGER", "PATIENT")
+@require_roles("ADMIN", "DOCTOR", "PATIENT")
 def export_fhir(patient_id: int):
     bundle = patient_service.get_patient_fhir(current_app.config["DATABASE_PATH"], patient_id, g.user)
     return jsonify(bundle)

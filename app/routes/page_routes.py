@@ -39,7 +39,7 @@ def dashboard():
 
 
 @page_bp.get("/patients")
-@require_roles("ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE", "LAB_TECH", "CASHIER", "HOSPITAL_MANAGER")
+@require_roles("ADMIN", "RECEPTIONIST", "DOCTOR", "LAB_TECH", "CASHIER")
 def patients_page():
     return render_template("patients.html", active_page="patients")
 
@@ -51,43 +51,43 @@ def patient_detail_page(patient_id: int):
 
 
 @page_bp.get("/appointments")
-@require_roles("ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE", "HOSPITAL_MANAGER", "PATIENT")
+@require_roles("ADMIN", "RECEPTIONIST", "DOCTOR", "PATIENT")
 def appointments_page():
     return render_template("appointments.html", active_page="appointments")
 
 
 @page_bp.get("/queue")
-@require_roles("ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE", "HOSPITAL_MANAGER")
+@require_roles("ADMIN", "RECEPTIONIST", "DOCTOR")
 def queue_page():
     return render_template("queue.html", active_page="queue")
 
 
 @page_bp.get("/consultations")
-@require_roles("ADMIN", "DOCTOR", "NURSE")
+@require_roles("ADMIN", "DOCTOR")
 def consultations_page():
     return render_template("consultations.html", active_page="consultations")
 
 
 @page_bp.get("/billing")
-@require_roles("ADMIN", "CASHIER", "RECEPTIONIST", "HOSPITAL_MANAGER", "PATIENT")
+@require_roles("ADMIN", "CASHIER", "RECEPTIONIST", "PATIENT")
 def billing_page():
     return render_template("billing.html", active_page="billing")
 
 
 @page_bp.get("/lab")
-@require_roles("ADMIN", "DOCTOR", "NURSE", "LAB_TECH", "HOSPITAL_MANAGER", "PATIENT")
+@require_roles("ADMIN", "DOCTOR", "LAB_TECH", "PATIENT")
 def lab_page():
     return render_template("lab.html", active_page="lab")
 
 
 @page_bp.get("/quality")
-@require_roles("ADMIN", "QUALITY_MANAGER", "HOSPITAL_MANAGER")
+@require_roles("ADMIN")
 def quality_page():
     return render_template("quality.html", active_page="quality")
 
 
 @page_bp.get("/reliability")
-@require_roles("ADMIN", "QUALITY_MANAGER", "HOSPITAL_MANAGER")
+@require_roles("ADMIN")
 def reliability_page():
     return render_template("reliability.html", active_page="reliability")
 

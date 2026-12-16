@@ -11,7 +11,7 @@ billing_bp = Blueprint("billing", __name__, url_prefix="/api/bills")
 
 
 @billing_bp.get("")
-@require_roles("ADMIN", "CASHIER", "RECEPTIONIST", "HOSPITAL_MANAGER", "PATIENT")
+@require_roles("ADMIN", "CASHIER", "RECEPTIONIST", "PATIENT")
 def list_bills():
     status = request.args.get("status") or None
     bills = billing_service.list_bills(current_app.config["DATABASE_PATH"], g.user, status=status)
@@ -19,7 +19,7 @@ def list_bills():
 
 
 @billing_bp.get("/summary")
-@require_roles("ADMIN", "CASHIER", "HOSPITAL_MANAGER")
+@require_roles("ADMIN", "CASHIER")
 def summary():
     return jsonify(billing_service.get_reconciliation_summary(current_app.config["DATABASE_PATH"]))
 
@@ -52,7 +52,7 @@ def pay_bill(bill_id: int):
 
 
 @billing_bp.post("/<int:bill_id>/adjust")
-@require_roles("CASHIER", "HOSPITAL_MANAGER", "ADMIN")
+@require_roles("CASHIER", "ADMIN")
 def adjust_bill(bill_id: int):
     data = request.get_json(silent=True) or {}
     bill = billing_service.refund_or_cancel_bill(

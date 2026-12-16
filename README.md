@@ -4,7 +4,7 @@
 ![Framework](https://img.shields.io/badge/Framework-Flask-0d9488)
 ![Database](https://img.shields.io/badge/Database-SQLite3%20(WAL)-0369a1)
 ![TQM Goal](https://img.shields.io/badge/Quality%20Goal-Q01%20Improve%20Reliability-059669)
-![Tests](https://img.shields.io/badge/pytest-19%20Passed-059669)
+![Tests](https://img.shields.io/badge/pytest-20%20Passed-059669)
 ![Excel](https://img.shields.io/badge/Deliverable-Stakeholder%20Req%20Workbook-1d4ed8)
 
 > **BBAT104: Fundamentals of Total Quality Management (Academic Session 2026–27)**  
@@ -76,7 +76,7 @@ python run.py
 # Open http://127.0.0.1:5000
 ```
 
-Run automated tests (19 tests covering all 10 guideline test categories):
+Run automated tests (20 tests covering all 10 guideline test categories):
 ```bash
 pytest -v
 ```
@@ -91,27 +91,24 @@ python scripts/backup_cli.py restore <BACKUP_ID> --reason "Recovery drill"
 
 ---
 
-## Synthetic Demo Accounts (All 9 Roles)
+## Synthetic Demo Accounts (6 Roles)
 
-| Role | Username | Password | Key Capability |
+| Role | Username | Password | Dashboard & Key Capability |
 |---|---|---|---|
-| System Administrator | `admin` | `Admin@123` | Users, RBAC, Audit Chain Verify, Backups & Restore |
-| Receptionist | `reception` | `Recep@123` | Patient UHID, Duplicate Check, Slots, Check-In |
-| Doctor | `dr.mehta` | `Doctor@123` | Queue, SOAP, Diagnoses, Allergy-Checked Rx, Lab Orders |
-| Nurse | `nurse` | `Nurse@123` | Live Queue, Triage & Validated Vitals |
-| Cashier / Billing | `cashier` | `Cashier@123` | Tariff-Locked Bills, Payments, Refunds, Reconciliation |
-| Lab Technician | `labtech` | `LabTech@123` | Payment-Gated Lab Queue, Results, Verification & Release |
-| Quality Manager | `quality` | `Quality@123` | Live KPIs, SQC Charts, Defect Checksheet, PDCA |
-| Hospital Manager | `manager` | `Manager@123` | Executive Dashboard, TAT Compliance, Emergency Waiver |
-| Patient | `patient.aarav` | `Patient@123` | Own Appointments, Bills & Released Lab Reports Only |
+| Administrator | `admin` | `Admin@123` | Full hospital overview, KPIs, SQC charts, Users, Audit Log, Backups & Restore |
+| Receptionist | `reception` | `Recep@123` | Today's roster, Patient UHID, Duplicate Check, Slots, Check-In & Queue |
+| Doctor | `dr.mehta` | `Doctor@123` | Own waiting queue, Vitals, SOAP, Diagnoses, Allergy-Checked Rx, Lab Orders |
+| Cashier | `cashier` | `Cashier@123` | Pending invoices, Payment mode collections, Billing, Settlement & Refunds |
+| Lab Technician | `labtech` | `LabTech@123` | Active lab queue, Payment-gated sample collection, Results, Verify & Release |
+| Patient | `patient.aarav` | `Patient@123` | Own upcoming appointments, pending bills, released lab reports & medical history |
 
 ---
 
 ## Application Screenshots
 
-| Sign-In (Unique `bcrypt` Accounts & Q01 Overview) | Operations Dashboard (Live KPIs & Dept Volume) |
+| Operations Dashboard (Admin) | Patient Dashboard (Own Records Only) |
 |---|---|
-| ![Login Screen](docs/screenshots/01_login.png) | ![Dashboard](docs/screenshots/02_dashboard.png) |
+| ![Admin Dashboard](docs/screenshots/02_dashboard.png) | ![Patient Dashboard](docs/screenshots/10_patient_dashboard.png) |
 
 | Patients & Permanent UHID Registry | Appointments & Dynamic Slot Engine |
 |---|---|

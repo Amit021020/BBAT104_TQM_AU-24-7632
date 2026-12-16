@@ -24,7 +24,7 @@
 {% block scripts %}
 <script>
 const IS_LAB = {{ 'true' if current_user.roles|select('in', ['LAB_TECH','ADMIN'])|list else 'false' }};
-const CAN_WAIVE = {{ 'true' if current_user.roles|select('in', ['HOSPITAL_MANAGER','ADMIN'])|list else 'false' }};
+const CAN_WAIVE = {{ 'true' if 'ADMIN' in current_user.roles else 'false' }};
 const IS_ONLY_ADMIN = {{ 'true' if current_user.roles == ['ADMIN'] else 'false' }};
 
 async function loadLabs() {

@@ -17,20 +17,20 @@ def get_catalogs():
 
 
 @clinical_bp.get("/encounters")
-@require_roles("ADMIN", "DOCTOR", "NURSE", "HOSPITAL_MANAGER")
+@require_roles("ADMIN", "DOCTOR")
 def list_encounters():
     items = consultation_service.list_encounters(current_app.config["DATABASE_PATH"], g.user)
     return jsonify({"encounters": items})
 
 
 @clinical_bp.get("/encounters/<int:encounter_id>")
-@require_roles("ADMIN", "DOCTOR", "NURSE")
+@require_roles("ADMIN", "DOCTOR")
 def get_encounter(encounter_id: int):
     return jsonify({"encounter": consultation_service.get_encounter(current_app.config["DATABASE_PATH"], encounter_id)})
 
 
 @clinical_bp.post("/appointments/<int:appointment_id>/start-encounter")
-@require_roles("DOCTOR", "NURSE")
+@require_roles("DOCTOR")
 def start_encounter(appointment_id: int):
     enc = consultation_service.start_encounter_from_appointment(
         current_app.config["DATABASE_PATH"],
@@ -42,7 +42,7 @@ def start_encounter(appointment_id: int):
 
 
 @clinical_bp.post("/encounters/<int:encounter_id>/vitals")
-@require_roles("DOCTOR", "NURSE")
+@require_roles("DOCTOR")
 def add_vitals(encounter_id: int):
     data = request.get_json(silent=True) or {}
     rec = consultation_service.record_vitals(

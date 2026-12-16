@@ -11,7 +11,7 @@ lab_bp = Blueprint("lab", __name__, url_prefix="/api/lab-orders")
 
 
 @lab_bp.get("")
-@require_roles("ADMIN", "DOCTOR", "NURSE", "LAB_TECH", "HOSPITAL_MANAGER", "PATIENT")
+@require_roles("ADMIN", "DOCTOR", "LAB_TECH", "PATIENT")
 def list_orders():
     status = request.args.get("status") or None
     orders = lab_service.list_lab_orders(current_app.config["DATABASE_PATH"], g.user, status=status)
@@ -34,7 +34,7 @@ def transition_order(lab_order_id: int):
 
 
 @lab_bp.post("/<int:lab_order_id>/waiver")
-@require_roles("ADMIN", "HOSPITAL_MANAGER")
+@require_roles("ADMIN")
 def waive_payment(lab_order_id: int):
     data = request.get_json(silent=True) or {}
     order = lab_service.authorize_payment_waiver(

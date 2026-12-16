@@ -141,8 +141,8 @@ def authorize_payment_waiver(
     ip_address: str = "",
 ) -> dict:
     """Allow Hospital Manager / Admin to authorize an emergency payment waiver with audit trail."""
-    if not (set(actor["roles"]) & {"ADMIN", "HOSPITAL_MANAGER"}):
-        raise ForbiddenError("Only Hospital Manager or System Administrator can authorize a payment waiver.")
+    if not (set(actor["roles"]) & {"ADMIN"}):
+        raise ForbiddenError("Only an Administrator can authorize a payment waiver.")
     cleaned_reason = require_text(reason, "Waiver reason", min_len=5, max_len=250)
     now_iso = _utc_iso()
     with transaction(db_path) as conn:

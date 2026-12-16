@@ -18,15 +18,12 @@ from app.services.auth_service import hash_password
 SQC_DIR = Path(__file__).resolve().parent.parent.parent / "sqc"
 
 ROLES = [
-    ("ADMIN", "System Administrator", "Users, configuration, audit trail, backups and restore drills"),
-    ("RECEPTIONIST", "Receptionist", "Patient search/registration, appointments, check-in, queue"),
-    ("DOCTOR", "Doctor", "Assigned consultations, vitals, diagnoses, Rx, lab orders, follow-ups"),
-    ("NURSE", "Nurse", "Triage queue, vitals recording, allergy visibility"),
-    ("LAB_TECH", "Lab Technician", "Authorized paid lab orders, specimen workflow, result verification"),
-    ("CASHIER", "Cashier / Billing", "Tariff-based billing, payments, receipts, reconciliation"),
-    ("QUALITY_MANAGER", "Quality Manager", "KPIs, defect checksheets, incidents, PDCA actions"),
-    ("HOSPITAL_MANAGER", "Hospital Manager", "Operational dashboards, TAT compliance, governance"),
-    ("PATIENT", "Patient", "View own appointments, bills, and released laboratory reports"),
+    ("ADMIN", "Administrator", "Users, settings, backups, audit logs, and hospital reports"),
+    ("RECEPTIONIST", "Receptionist", "Patient registration, appointments, check-in, and queue"),
+    ("DOCTOR", "Doctor", "Consultations, vitals, diagnoses, prescriptions, lab orders, and follow-ups"),
+    ("LAB_TECH", "Lab Technician", "Authorized lab orders, sample collection, results, and report release"),
+    ("CASHIER", "Cashier", "Billing, payments, receipts, refunds, and daily collections"),
+    ("PATIENT", "Patient", "View own appointments, bills, released lab reports, and medical timeline"),
 ]
 
 PERMISSIONS = [
@@ -52,15 +49,12 @@ ROLE_PERM_MAP = {
     "ADMIN": ["PATIENT_READ", "PATIENT_WRITE", "APT_READ", "APT_WRITE", "CLINICAL_READ", "LAB_READ", "BILLING_READ", "QUALITY_READ", "QUALITY_WRITE", "ADMIN_USERS", "ADMIN_RELIABILITY"],
     "RECEPTIONIST": ["PATIENT_READ", "PATIENT_WRITE", "APT_READ", "APT_WRITE", "BILLING_READ"],
     "DOCTOR": ["PATIENT_READ", "APT_READ", "VITALS_WRITE", "CLINICAL_READ", "CLINICAL_WRITE", "LAB_READ"],
-    "NURSE": ["PATIENT_READ", "APT_READ", "VITALS_WRITE", "CLINICAL_READ", "LAB_READ"],
     "LAB_TECH": ["PATIENT_READ", "LAB_READ", "LAB_WRITE", "BILLING_READ"],
     "CASHIER": ["PATIENT_READ", "BILLING_READ", "BILLING_WRITE"],
-    "QUALITY_MANAGER": ["QUALITY_READ", "QUALITY_WRITE", "ADMIN_RELIABILITY"],
-    "HOSPITAL_MANAGER": ["PATIENT_READ", "APT_READ", "BILLING_READ", "LAB_READ", "QUALITY_READ", "ADMIN_RELIABILITY"],
     "PATIENT": ["PATIENT_OWN"],
 }
 
-# Synthetic academic demo accounts (bcrypt hashed at seed time)
+# Demo accounts (bcrypt hashed at seed time)
 DEMO_USERS = [
     ("admin", "Amit Suyal (Admin)", "admin@carecore.local", "Admin@123", "ADMIN"),
     ("reception", "Priya Sharma", "reception@carecore.local", "Recep@123", "RECEPTIONIST"),
@@ -68,11 +62,8 @@ DEMO_USERS = [
     ("dr.verma", "Dr. Ananya Verma", "ananya.verma@carecore.local", "Doctor@123", "DOCTOR"),
     ("dr.nair", "Dr. Vikram Nair", "vikram.nair@carecore.local", "Doctor@123", "DOCTOR"),
     ("dr.joshi", "Dr. Kavita Joshi", "kavita.joshi@carecore.local", "Doctor@123", "DOCTOR"),
-    ("nurse", "Sunita Rawat", "nurse@carecore.local", "Nurse@123", "NURSE"),
     ("labtech", "Deepak Bisht", "lab@carecore.local", "LabTech@123", "LAB_TECH"),
     ("cashier", "Rohan Negi", "cashier@carecore.local", "Cashier@123", "CASHIER"),
-    ("quality", "Dr. Neha Pant", "quality@carecore.local", "Quality@123", "QUALITY_MANAGER"),
-    ("manager", "Suresh Kulkarni", "manager@carecore.local", "Manager@123", "HOSPITAL_MANAGER"),
     ("patient.aarav", "Aarav Deshmukh", "aarav.patient@carecore.local", "Patient@123", "PATIENT"),
 ]
 
@@ -420,7 +411,7 @@ def seed_database(db_path: str | Path) -> bool:
                         enc_id, rng.randint(112, 138), rng.randint(72, 88),
                         rng.randint(68, 92), round(rng.uniform(36.5, 37.8), 1),
                         rng.randint(96, 99), round(rng.uniform(55.0, 84.0), 1),
-                        user_ids["nurse"], _iso(checkin_dt + timedelta(minutes=5)),
+                        user_ids["dr.mehta"], _iso(checkin_dt + timedelta(minutes=5)),
                     ),
                 )
 
@@ -622,7 +613,7 @@ def seed_database(db_path: str | Path) -> bool:
                             row["defect_id"], row["date_logged"], row["category"], row["sub_cause"],
                             row["module"], row["severity"], row["fishbone_branch"], int(row["count"]),
                             row["status"], row["pdca_cycle"], row["resolution_note"],
-                            user_ids["quality"], now_iso, now_iso,
+                            user_ids["admin"], now_iso, now_iso,
                         ),
                     )
 
@@ -642,7 +633,7 @@ def seed_database(db_path: str | Path) -> bool:
                             row["cycle_id"], row["phase_focus"], row["plan"], row["do_action"],
                             row["check_metric_before"], row["check_metric_after"], row["act_decision"],
                             "Amit Suyal / Quality Manager", row["end_date"], row["status"],
-                            user_ids["quality"], now_iso, now_iso,
+                            user_ids["admin"], now_iso, now_iso,
                         ),
                     )
 

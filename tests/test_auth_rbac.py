@@ -12,6 +12,9 @@ def test_passwords_stored_as_bcrypt_hashes(app):
     for r in rows:
         assert r["password_hash"].startswith("$2b$") or r["password_hash"].startswith("$2a$")
         assert "Admin@123" not in r["password_hash"]
+    with get_connection(app.config["DATABASE_PATH"]) as conn:
+        role_codes = {r["code"] for r in conn.execute("SELECT code FROM roles").fetchall()}
+    assert role_codes == {"ADMIN", "RECEPTIONIST", "DOCTOR", "CASHIER", "LAB_TECH", "PATIENT"}
 
 
 def test_csrf_missing_rejected(client):
@@ -28,19 +31,61 @@ def test_unauthenticated_api_returns_401(client):
 def test_account_lockout_and_admin_unlock(make_client):
     c = make_client()
     for _ in range(5):
-        r = c.login("nurse", "WrongPwd99")
+        r = c.login("cashier", "WrongPwd99")
         assert r.status_code == 401
-    locked = c.login("nurse", "Nurse@123")
+    locked = c.login("cashier", "Cashier@123")
     assert locked.status_code == 401
     assert "locked" in locked.get_json()["message"].lower()
 
     admin = make_client("admin", "Admin@123")
     users = admin.get("/api/admin/users").get_json()["users"]
-    nurse_id = next(u["id"] for u in users if u["username"] == "nurse")
-    res_unlock = admin.patch(f"/api/admin/users/{nurse_id}", json={"unlock": True})
+    cashier_id = next(u["id"] for u in users if u["username"] == "cashier")
+    res_unlock = admin.patch(f"/api/admin/users/{cashier_id}", json={"unlock": True})
     assert res_unlock.status_code == 200
 
-    assert c.login("nurse", "Nurse@123").status_code == 200
+    assert c.login("cashier", "Cashier@123").status_code == 200
+
+
+def test_role_scoped_dashboards_do_not_leak_unrelated_data(make_client):
+    patient = make_client("patient.aarav", "Patient@123")
+    pd = patient.get("/api/dashboard/summary").get_json()
+    assert pd["role"] == "PATIENT"
+    assert set(pd["counts"].keys()) == {"upcoming_appointments", "pending_bills", "released_reports", "total_visits"}
+    assert "revenue" not in pd["counts"]
+    assert "patients" not in pd["counts"]
+    assert "reliability" not in pd
+    assert "kpis" not in pd
+
+    cashier = make_client("cashier", "Cashier@123")
+    cd = cashier.get("/api/dashboard/summary").get_json()
+    assert cd["role"] == "CASHIER"
+    assert "patients" not in cd["counts"]
+    assert "reliability" not in cd
+
+    doc = make_client("dr.mehta", "Doctor@123")
+    dd = doc.get("/api/dashboard/summary").get_json()
+    assert dd["role"] == "DOCTOR"
+    assert "revenue" not in dd["counts"]
+    assert "reliability" not in dd
+
+    rec = make_client("reception", "Recep@123")
+    rd = rec.get("/api/dashboard/summary").get_json()
+    assert rd["role"] == "RECEPTIONIST"
+    assert "revenue" not in rd["counts"]
+    assert "reliability" not in rd
+
+    lab = make_client("labtech", "LabTech@123")
+    ld = lab.get("/api/dashboard/summary").get_json()
+    assert ld["role"] == "LAB_TECH"
+    assert "revenue" not in ld["counts"]
+    assert "patients" not in ld["counts"]
+
+    admin = make_client("admin", "Admin@123")
+    ad = admin.get("/api/dashboard/summary").get_json()
+    assert ad["role"] == "ADMIN"
+    assert "patients" in ad["counts"]
+    assert "kpis" in ad
+    assert "reliability" in ad
 
 
 def test_rbac_denies_unauthorized_roles_server_side(make_client):

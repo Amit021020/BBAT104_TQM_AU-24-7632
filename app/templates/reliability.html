@@ -37,7 +37,7 @@
         <select id="a-filter-outcome" style="width:auto;"><option value="">All Outcomes</option><option>SUCCESS</option><option>DENIED</option><option>FAILED</option></select>
         <button class="btn btn-outline btn-sm" onclick="loadAudit()">Filter</button>
         <button class="btn btn-accent btn-sm" onclick="verifyChain()">Verify Integrity</button>
-        {% if current_user.roles|select('in', ['ADMIN','QUALITY_MANAGER'])|list %}
+        {% if 'ADMIN' in current_user.roles %}
         <a class="btn btn-outline btn-sm" href="/api/reliability/audit/export">Export CSV</a>
         {% endif %}
       </div>

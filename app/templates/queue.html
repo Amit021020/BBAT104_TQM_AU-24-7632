@@ -18,7 +18,7 @@
 {% endblock %}
 {% block scripts %}
 <script>
-const CAN_CONSULT = {{ 'true' if current_user.roles|select('in', ['DOCTOR','NURSE'])|list else 'false' }};
+const CAN_CONSULT = {{ 'true' if 'DOCTOR' in current_user.roles else 'false' }};
 document.getElementById('q-date').value = new Date().toISOString().slice(0, 10);
 
 async function startEncounter(aptId) {

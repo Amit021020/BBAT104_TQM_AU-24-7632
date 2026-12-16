@@ -17,36 +17,36 @@
       <div class="brand-sub">Outpatient Management</div>
     </div>
 
-    <div class="nav-section">Hospital Operations</div>
+    <div class="nav-section">{{ 'My Care' if roles == ['PATIENT'] else 'Hospital Operations' }}</div>
     <ul class="nav-links">
-      <li><a href="{{ url_for('pages.dashboard') }}" class="{{ 'active' if active_page=='dashboard' }}">Overview Dashboard</a></li>
-      {% if roles|select('in', ['ADMIN','RECEPTIONIST','DOCTOR','NURSE','LAB_TECH','CASHIER','HOSPITAL_MANAGER'])|list %}
+      <li><a href="{{ url_for('pages.dashboard') }}" class="{{ 'active' if active_page=='dashboard' }}">{{ 'My Dashboard' if roles == ['PATIENT'] else 'Overview Dashboard' }}</a></li>
+      {% if roles == ['PATIENT'] and current_user.patient_id %}
+      <li><a href="{{ url_for('pages.patient_detail_page', patient_id=current_user.patient_id) }}" class="{{ 'active' if active_page=='patients' }}">My Medical History</a></li>
+      {% elif roles|select('in', ['ADMIN','RECEPTIONIST','DOCTOR','LAB_TECH','CASHIER'])|list %}
       <li><a href="{{ url_for('pages.patients_page') }}" class="{{ 'active' if active_page=='patients' }}">Patients &amp; UHID</a></li>
       {% endif %}
-      {% if roles|select('in', ['ADMIN','RECEPTIONIST','DOCTOR','NURSE','HOSPITAL_MANAGER','PATIENT'])|list %}
-      <li><a href="{{ url_for('pages.appointments_page') }}" class="{{ 'active' if active_page=='appointments' }}">Appointments &amp; Slots</a></li>
+      {% if roles|select('in', ['ADMIN','RECEPTIONIST','DOCTOR','PATIENT'])|list %}
+      <li><a href="{{ url_for('pages.appointments_page') }}" class="{{ 'active' if active_page=='appointments' }}">{{ 'My Appointments' if roles == ['PATIENT'] else 'Appointments & Slots' }}</a></li>
       {% endif %}
-      {% if roles|select('in', ['ADMIN','RECEPTIONIST','DOCTOR','NURSE','HOSPITAL_MANAGER'])|list %}
+      {% if roles|select('in', ['ADMIN','RECEPTIONIST','DOCTOR'])|list %}
       <li><a href="{{ url_for('pages.queue_page') }}" class="{{ 'active' if active_page=='queue' }}">Live OPD Queue</a></li>
       {% endif %}
-      {% if roles|select('in', ['ADMIN','DOCTOR','NURSE'])|list %}
+      {% if roles|select('in', ['ADMIN','DOCTOR'])|list %}
       <li><a href="{{ url_for('pages.consultations_page') }}" class="{{ 'active' if active_page=='consultations' }}">Consultations &amp; Rx</a></li>
       {% endif %}
-      {% if roles|select('in', ['ADMIN','CASHIER','RECEPTIONIST','HOSPITAL_MANAGER','PATIENT'])|list %}
-      <li><a href="{{ url_for('pages.billing_page') }}" class="{{ 'active' if active_page=='billing' }}">Billing &amp; Payments</a></li>
+      {% if roles|select('in', ['ADMIN','CASHIER','RECEPTIONIST','PATIENT'])|list %}
+      <li><a href="{{ url_for('pages.billing_page') }}" class="{{ 'active' if active_page=='billing' }}">{{ 'My Bills' if roles == ['PATIENT'] else 'Billing & Payments' }}</a></li>
       {% endif %}
-      {% if roles|select('in', ['ADMIN','DOCTOR','NURSE','LAB_TECH','HOSPITAL_MANAGER','PATIENT'])|list %}
-      <li><a href="{{ url_for('pages.lab_page') }}" class="{{ 'active' if active_page=='lab' }}">Lab &amp; Diagnostics</a></li>
+      {% if roles|select('in', ['ADMIN','DOCTOR','LAB_TECH','PATIENT'])|list %}
+      <li><a href="{{ url_for('pages.lab_page') }}" class="{{ 'active' if active_page=='lab' }}">{{ 'My Lab Reports' if roles == ['PATIENT'] else 'Lab & Diagnostics' }}</a></li>
       {% endif %}
     </ul>
 
-    <div class="nav-section">Administration</div>
+    <div class="nav-section">{{ 'Administration' if 'ADMIN' in roles else 'Support' }}</div>
     <ul class="nav-links">
-      {% if roles|select('in', ['ADMIN','QUALITY_MANAGER','HOSPITAL_MANAGER'])|list %}
+      {% if 'ADMIN' in roles %}
       <li><a href="{{ url_for('pages.quality_page') }}" class="{{ 'active' if active_page=='quality' }}">Quality &amp; Analytics</a></li>
       <li><a href="{{ url_for('pages.reliability_page') }}" class="{{ 'active' if active_page=='reliability' }}">System Logs &amp; Backups</a></li>
-      {% endif %}
-      {% if 'ADMIN' in roles %}
       <li><a href="{{ url_for('pages.admin_users_page') }}" class="{{ 'active' if active_page=='admin_users' }}">User Management</a></li>
       {% endif %}
       <li><a href="{{ url_for('pages.manual_page') }}" class="{{ 'active' if active_page=='manual' }}">Help &amp; User Guide</a></li>
