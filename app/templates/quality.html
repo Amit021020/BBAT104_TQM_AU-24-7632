@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Quality, SQC & PDCA{% endblock %}
+{% block page_title %}TQM Quality Intelligence, SQC Charts &amp; PDCA Tracker{% endblock %}
+{% block page_subtitle %}Pareto (80/20) · Fishbone (Ishikawa) · FMEA RPN · SIPOC · CTQ · Live Checksheet &amp; PDCA{% endblock %}
+{% block content %}
+<div class="tabs">
+  <button class="tab-btn active" data-tab-group="q" data-tab="q-kpis">Live KPIs &amp; SQC Charts</button>
+  <button class="tab-btn" data-tab-group="q" data-tab="q-defects">Defect Checksheet</button>
+  <button class="tab-btn" data-tab-group="q" data-tab="q-pdca">PDCA Cycle Log</button>
+  <button class="tab-btn" data-tab-group="q" data-tab="q-incidents">Incident Register</button>
+</div>
+
+<div id="q-kpis" class="tab-panel active" data-tab-group="q">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Empirical KPI Performance (Computed from DB Timestamps)</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>KPI Code</th><th>Measure</th><th class="num">Actual</th><th class="num">Target</th><th class="num">Samples</th><th>Status</th></tr></thead>
+        <tbody id="qk-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="chart-box"><img src="/api/quality/charts/pareto_defects.png" alt="Pareto Chart"><div class="chart-caption">Pareto Analysis (80/20 Rule) — Vital few defect causes</div></div>
+    <div class="chart-box"><img src="/api/quality/charts/fishbone_ishikawa.png" alt="Fishbone Diagram"><div class="chart-caption">Ishikawa (Fishbone) Root-Cause Diagram</div></div>
+    <div class="chart-box"><img src="/api/quality/charts/fmea_rpn_comparison.png" alt="FMEA RPN Comparison"><div class="chart-caption">FMEA Risk Priority Numbers — Before vs After Q01 Controls</div></div>
+    <div class="chart-box"><img src="/api/quality/charts/reliability_scorecard.png" alt="Q01 Reliability Scorecard"><div class="chart-caption">Q01 Reliability Verification Scorecard</div></div>
+    <div class="chart-box"><img src="/api/quality/charts/sipoc_process_map.png" alt="SIPOC Process Map"><div class="chart-caption">SIPOC Process Map — OPD Digital Journey</div></div>
+    <div class="chart-box"><img src="/api/quality/charts/ctq_tree.png" alt="CTQ Tree"><div class="chart-caption">Critical-to-Quality (CTQ) Tree — Q01 Improve Reliability</div></div>
+  </div>
+</div>
+
+<div id="q-defects" class="tab-panel" data-tab-group="q">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Log Defect to Checksheet</h2></div>
+    <form onsubmit="submitDefect(event)">
+      <div class="form-grid">
+        <div class="field"><label>Category *</label><input name="category" required placeholder="e.g. Input Validation Failures"></div>
+        <div class="field"><label>Sub-Cause *</label><input name="sub_cause" required placeholder="Root cause observation"></div>
+        <div class="field"><label>Module *</label><input name="module" required placeholder="M02 Appointment"></div>
+        <div class="field"><label>Severity *</label><select name="severity"><option>Low</option><option>Medium</option><option selected>High</option><option>Critical</option></select></div>
+        <div class="field"><label>Fishbone Branch *</label><select name="fishbone_branch"><option>People</option><option>Process</option><option selected>Software Code</option><option>Infrastructure</option></select></div>
+        <div class="field"><label>Occurrences *</label><input name="occurrence_count" type="number" min="1" value="1" required></div>
+      </div>
+      <button class="btn btn-primary btn-sm" style="margin-top:10px;" type="submit">Log Defect</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Code</th><th>Category</th><th>Sub-Cause</th><th>Branch</th><th>Severity</th><th class="num">Freq</th><th class="num">Cum %</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="def-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="q-pdca" class="tab-panel" data-tab-group="q">
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Cycle</th><th>Focus</th><th>Plan</th><th>Do</th><th>Check (Before → After)</th><th>Act</th><th>Status</th></tr></thead>
+        <tbody id="pdca-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="q-incidents" class="tab-panel" data-tab-group="q">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Report Quality / Safety Incident</h2></div>
+    <form onsubmit="submitIncident(event)">
+      <div class="form-grid">
+        <div class="field"><label>Title *</label><input name="title" required placeholder="Short summary"></div>
+        <div class="field"><label>Category *</label><input name="category" required value="Patient Safety"></div>
+        <div class="field"><label>Severity *</label><select name="severity"><option>Low</option><option selected>Medium</option><option>High</option><option>Critical</option></select></div>
+        <div class="field"><label>Description *</label><input name="description" required placeholder="What happened and immediate containment"></div>
+      </div>
+      <button class="btn btn-primary btn-sm" style="margin-top:10px;" type="submit">Submit Incident</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Code</th><th>Title</th><th>Category</th><th>Severity</th><th>Description</th><th>Status</th></tr></thead>
+        <tbody id="inc-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+HMS.bindTabs();
+async function loadQuality() {
+  const data = await HMS.api('/api/quality/overview');
+  document.getElementById('qk-tbody').innerHTML = data.kpis.map(k => `<tr>
+    <td class="mono">${HMS.esc(k.kpi_code)}</td>
+    <td><strong>${HMS.esc(k.kpi_name)}</strong></td>
+    <td class="num mono">${k.value === null ? '—' : `${k.value} ${HMS.esc(k.unit)}`}</td>
+    <td class="num mono">${k.direction==='MAX'?'≤':'≥'} ${k.threshold} ${HMS.esc(k.unit)}</td>
+    <td class="num">${k.sample_size}</td>
+    <td>${HMS.badge(k.status)}</td>
+  </tr>`).join('');
+
+  document.getElementById('def-tbody').innerHTML = data.defects.map(d => `<tr>
+    <td class="mono">${HMS.esc(d.defect_code)}</td>
+    <td><strong>${HMS.esc(d.category)}</strong></td>
+    <td style="font-size:12px;">${HMS.esc(d.sub_cause)}</td>
+    <td>${HMS.esc(d.fishbone_branch)}</td>
+    <td>${HMS.badge(d.severity)}</td>
+    <td class="num mono">${d.occurrence_count}</td>
+    <td class="num mono">${d.cumulative_pct}%</td>
+    <td>${HMS.badge(d.status)}</td>
+    <td>${d.status !== 'Resolved' ? `<button class="btn btn-accent btn-sm" onclick="closeDefect(${d.id})">Resolve</button>` : '—'}</td>
+  </tr>`).join('');
+
+  document.getElementById('pdca-tbody').innerHTML = data.pdca_actions.map(p => `<tr>
+    <td class="mono"><strong>${HMS.esc(p.cycle_id)}</strong></td>
+    <td><strong>${HMS.esc(p.phase_focus)}</strong></td>
+    <td style="font-size:12px;">${HMS.esc(p.plan_text)}</td>
+    <td style="font-size:12px;">${HMS.esc(p.do_action)}</td>
+    <td style="font-size:12px;">${HMS.esc(p.check_metric_before)}<br><strong>→ ${HMS.esc(p.check_metric_after || 'Pending')}</strong></td>
+    <td style="font-size:12px;">${HMS.esc(p.act_decision || '—')}</td>
+    <td>${HMS.badge(p.status)}</td>
+  </tr>`).join('');
+
+  document.getElementById('inc-tbody').innerHTML = data.incidents.map(i => `<tr>
+    <td class="mono">${HMS.esc(i.incident_code)}</td>
+    <td><strong>${HMS.esc(i.title)}</strong></td>
+    <td>${HMS.esc(i.category)}</td>
+    <td>${HMS.badge(i.severity)}</td>
+    <td style="font-size:12px;">${HMS.esc(i.description)}</td>
+    <td>${HMS.badge(i.status)}</td>
+  </tr>`).join('');
+}
+
+async function submitDefect(ev) {
+  ev.preventDefault();
+  try {
+    await HMS.api('/api/quality/defects', { method: 'POST', body: Object.fromEntries(new FormData(ev.target).entries()) });
+    HMS.toast('Defect logged to checksheet.', 'success');
+    ev.target.reset();
+    loadQuality();
+  } catch (err) { HMS.toast(err.message, 'error'); }
+}
+
+async function closeDefect(id) {
+  const note = prompt('Enter resolution verification note:');
+  if (!note || note.trim().length < 5) return;
+  try {
+    await HMS.api(`/api/quality/defects/${id}`, { method: 'PATCH', body: { status: 'Resolved', resolution_note: note } });
+    HMS.toast('Defect resolved.', 'success');
+    loadQuality();
+  } catch (err) { HMS.toast(err.message, 'error'); }
+}
+
+async function submitIncident(ev) {
+  ev.preventDefault();
+  try {
+    await HMS.api('/api/quality/incidents', { method: 'POST', body: Object.fromEntries(new FormData(ev.target).entries()) });
+    HMS.toast('Incident submitted.', 'success');
+    ev.target.reset();
+    loadQuality();
+  } catch (err) { HMS.toast(err.message, 'error'); }
+}
+
+loadQuality();
+</script>
+{% endblock %}

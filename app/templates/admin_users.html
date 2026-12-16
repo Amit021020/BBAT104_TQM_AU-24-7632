@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Users & RBAC{% endblock %}
+{% block page_title %}User Provisioning &amp; 9-Role RBAC Administration{% endblock %}
+{% block page_subtitle %}Unique salted bcrypt accounts · Lockout management · Separation of duties enforced server-side{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Create User Account</h2></div>
+  <form id="user-form">
+    <div class="form-grid">
+      <div class="field"><label>Username *</label><input id="u-uname" required placeholder="e.g. nurse.kiran"></div>
+      <div class="field"><label>Full Name *</label><input id="u-name" required placeholder="Full Name"></div>
+      <div class="field"><label>Email *</label><input id="u-email" type="email" required placeholder="user@carecore.local"></div>
+      <div class="field"><label>Role *</label><select id="u-role" required></select></div>
+      <div class="field"><label>Initial Password (min 8, letters+digits) *</label><input id="u-pwd" type="password" required minlength="8"></div>
+    </div>
+    <button type="submit" class="btn btn-primary btn-sm" style="margin-top:12px;">Create User</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Active &amp; Locked Accounts</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Username</th><th>Full Name</th><th>Email</th><th>Role</th><th>Status</th><th>Failed Attempts</th><th>Last Login</th><th>Actions</th></tr></thead>
+      <tbody id="u-tbody"><tr><td colspan="8">Loading users…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadUsers() {
+  const data = await HMS.api('/api/admin/users');
+  document.getElementById('u-role').innerHTML = data.roles.map(r => `<option value="${HMS.esc(r.code)}">${HMS.esc(r.code)} — ${HMS.esc(r.name)}</option>`).join('');
+  document.getElementById('u-tbody').innerHTML = data.users.map(u => {
+    const locked = u.locked_until && new Date(u.locked_until) > new Date();
+    return `<tr>
+      <td class="mono"><strong>${HMS.esc(u.username)}</strong></td>
+      <td>${HMS.esc(u.full_name)}</td>
+      <td>${HMS.esc(u.email)}</td>
+      <td>${u.roles.map(r => HMS.badge(r)).join(' ')}</td>
+      <td>${locked ? HMS.badge('LOCKED') : (u.is_active ? HMS.badge('ACTIVE') : HMS.badge('DISABLED'))}</td>
+      <td class="num mono">${u.failed_attempts}</td>
+      <td style="font-size:12px;">${HMS.fmtDateTime(u.last_login_at)}</td>
+      <td><div class="btn-group">
+        ${locked || u.failed_attempts > 0 ? `<button class="btn btn-accent btn-sm" onclick="patchUser(${u.id},{unlock:true})">Unlock</button>` : ''}
+        <button class="btn btn-outline btn-sm" onclick="patchUser(${u.id},{is_active:${u.is_active ? 'false' : 'true'}})">${u.is_active ? 'Deactivate' : 'Activate'}</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+async function patchUser(id, body) {
+  try {
+    await HMS.api(`/api/admin/users/${id}`, { method: 'PATCH', body });
+    HMS.toast('User updated & audit-logged.', 'success');
+    loadUsers();
+  } catch (err) { HMS.toast(err.message, 'error'); }
+}
+
+document.getElementById('user-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await HMS.api('/api/admin/users', {
+      method: 'POST',
+      body: {
+        username: document.getElementById('u-uname').value.trim(),
+        full_name: document.getElementById('u-name').value.trim(),
+        email: document.getElementById('u-email').value.trim(),
+        role_code: document.getElementById('u-role').value,
+        password: document.getElementById('u-pwd').value,
+      },
+    });
+    HMS.toast('User created with salted bcrypt hash.', 'success');
+    e.target.reset();
+    loadUsers();
+  } catch (err) { HMS.toast(err.message, 'error'); }
+});
+
+loadUsers();
+</script>
+{% endblock %}

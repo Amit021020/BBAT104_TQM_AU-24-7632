@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Q01 Reliability Center{% endblock %}
+{% block page_title %}Q01 Reliability Command Center{% endblock %}
+{% block page_subtitle %}Auto Backup &amp; Restore Verification · Hash-Chained Immutable Audit Trail · System Error Recovery Logs{% endblock %}
+{% block content %}
+<div id="chain-status" class="alert alert-info">Checking audit hash-chain status…</div>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab-group="rel" data-tab="r-backups">Auto Backups &amp; Recovery</button>
+  <button class="tab-btn" data-tab-group="rel" data-tab="r-audit">Immutable Audit Log</button>
+  <button class="tab-btn" data-tab-group="rel" data-tab="r-errors">System Error Logs</button>
+</div>
+
+<div id="r-backups" class="tab-panel active" data-tab-group="rel">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Verified SQLite Online Backups (SHA-256)</h2>
+      {% if 'ADMIN' in current_user.roles %}
+      <button class="btn btn-primary btn-sm" onclick="runBackup()">Run Manual Backup Now</button>
+      {% endif %}
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Filename</th><th>Type</th><th class="num">Size</th><th>SHA-256 Checksum</th><th>Status</th><th>Created</th><th>Action</th></tr></thead>
+        <tbody id="bkp-tbody"><tr><td colspan="7">Loading backups…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="r-audit" class="tab-panel" data-tab-group="rel">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Append-Only Hash-Chained Audit Trail</h2>
+      <div class="btn-group">
+        <input id="a-filter-action" placeholder="Filter action…" style="width:160px;">
+        <select id="a-filter-outcome" style="width:auto;"><option value="">All Outcomes</option><option>SUCCESS</option><option>DENIED</option><option>FAILED</option></select>
+        <button class="btn btn-outline btn-sm" onclick="loadAudit()">Filter</button>
+        <button class="btn btn-accent btn-sm" onclick="verifyChain()">Verify Hash Chain</button>
+        {% if current_user.roles|select('in', ['ADMIN','QUALITY_MANAGER'])|list %}
+        <a class="btn btn-outline btn-sm" href="/api/reliability/audit/export">Export CSV</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Time</th><th>Actor (Role)</th><th>Action</th><th>Entity</th><th>Outcome</th><th>Details</th><th>Entry Hash</th></tr></thead>
+        <tbody id="audit-tbody"><tr><td colspan="7">Loading audit log…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="r-errors" class="tab-panel" data-tab-group="rel">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Structured Error Recovery Log (Correlation IDs)</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Ref ID</th><th>Occurred</th><th>Module</th><th>Type</th><th>Message</th><th>Path</th><th>Status</th></tr></thead>
+        <tbody id="err-tbody"><tr><td colspan="7">Loading error logs…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const IS_ADMIN = {{ 'true' if 'ADMIN' in current_user.roles else 'false' }};
+HMS.bindTabs();
+
+async function verifyChain() {
+  const res = await HMS.api('/api/reliability/audit/verify');
+  const el = document.getElementById('chain-status');
+  el.className = res.intact ? 'alert alert-success' : 'alert alert-danger';
+  el.innerHTML = res.intact
+    ? `<strong>AUDIT HASH-CHAIN INTACT:</strong> Verified all <strong>${res.checked_entries}</strong> immutable records. Latest hash: <code class="mono">${HMS.esc((res.latest_hash || '').slice(0, 24))}…</code>`
+    : `<strong>TAMPER ALERT:</strong> Chain broken at entry #${res.broken_at_id} — ${HMS.esc(res.reason)}`;
+}
+
+async function loadBackups() {
+  const res = await HMS.api('/api/reliability/backups');
+  document.getElementById('bkp-tbody').innerHTML = res.backups.map(b => `<tr>
+    <td class="mono" style="font-size:11.5px;"><strong>${HMS.esc(b.backup_filename)}</strong></td>
+    <td>${HMS.badge(b.backup_type)}</td>
+    <td class="num mono">${(b.size_bytes / 1024).toFixed(1)} KB</td>
+    <td class="mono" style="font-size:11px;">${HMS.esc(b.sha256_checksum.slice(0, 18))}…</td>
+    <td>${HMS.badge(b.integrity_status)}</td>
+    <td style="font-size:12px;">${HMS.fmtDateTime(b.created_at)}</td>
+    <td><div class="btn-group">
+      ${b.file_exists ? `<button class="btn btn-outline btn-sm" onclick="verifyBackup(${b.id})">Verify</button>` : '<span class="badge badge-neutral">Archived</span>'}
+      ${(IS_ADMIN && b.file_exists && ['AUTO','MANUAL','PRE_RESTORE'].includes(b.backup_type)) ? `<button class="btn btn-danger btn-sm" onclick="restoreBackup(${b.id})">Restore</button>` : ''}
+    </div></td>
+  </tr>`).join('') || '<tr><td colspan="7">No backups yet. Click Run Manual Backup Now.</td></tr>';
+}
+
+async function runBackup() {
+  try {
+    const res = await HMS.api('/api/reliability/backups', { method: 'POST', body: { notes: 'Manual verified backup' } });
+    HMS.toast(`Backup created & verified: ${res.backup.backup_filename}`, 'success');
+    loadBackups();
+    verifyChain();
+  } catch (err) { HMS.toast(err.message, 'error'); }
+}
+
+async function verifyBackup(id) {
+  try {
+    const res = await HMS.api(`/api/reliability/backups/${id}/verify`);
+    HMS.toast(res.valid ? `Backup #${id} VERIFIED (SHA-256 + SQLite ok)` : `Backup #${id} INVALID: ${res.reason || res.sqlite_integrity}`, res.valid ? 'success' : 'error');
+  } catch (err) { HMS.toast(err.message, 'error'); }
+}
+
+async function restoreBackup(id) {
+  const reason = prompt('A PRE_RESTORE safety snapshot will be created automatically.\nEnter mandatory restore justification:');
+  if (!reason || reason.trim().length < 5) return;
+  try {
+    const res = await HMS.api(`/api/reliability/backups/${id}/restore`, { method: 'POST', body: { reason } });
+    HMS.toast(`Restored from ${res.source_backup} (safety snapshot saved).`, 'success');
+    loadBackups();
+    verifyChain();
+  } catch (err) { HMS.toast(err.message, 'error'); }
+}
+
+async function loadAudit() {
+  const act = encodeURIComponent(document.getElementById('a-filter-action').value.trim());
+  const out = encodeURIComponent(document.getElementById('a-filter-outcome').value);
+  const res = await HMS.api(`/api/reliability/audit?action=${act}&outcome=${out}`);
+  document.getElementById('audit-tbody').innerHTML = res.audit_logs.map(a => `<tr>
+    <td style="font-size:11.5px;">${HMS.fmtDateTime(a.event_time)}</td>
+    <td><strong>${HMS.esc(a.username)}</strong><br><span style="font-size:11px;color:var(--text-muted);">${HMS.esc(a.user_role)}</span></td>
+    <td class="mono" style="font-size:11.5px;">${HMS.esc(a.action)}</td>
+    <td class="mono" style="font-size:11.5px;">${HMS.esc(a.entity_type)}:${HMS.esc(a.entity_id || '')}</td>
+    <td>${HMS.badge(a.outcome)}</td>
+    <td style="font-size:11.5px;max-width:260px;word-break:break-word;">${HMS.esc(a.details)}</td>
+    <td class="mono" style="font-size:10.5px;color:var(--text-muted);">${HMS.esc(a.entry_hash.slice(0, 14))}…</td>
+  </tr>`).join('');
+}
+
+async function loadErrors() {
+  try {
+    const res = await HMS.api('/api/reliability/errors');
+    document.getElementById('err-tbody').innerHTML = res.error_logs.map(e => `<tr>
+      <td class="mono">${HMS.esc(e.correlation_id)}</td>
+      <td style="font-size:11.5px;">${HMS.fmtDateTime(e.occurred_at)}</td>
+      <td>${HMS.esc(e.module)}</td>
+      <td class="mono">${HMS.esc(e.error_type)}</td>
+      <td style="font-size:12px;">${HMS.esc(e.message)}</td>
+      <td class="mono" style="font-size:11.5px;">${HMS.esc(e.request_path)}</td>
+      <td>${e.resolved ? HMS.badge('RESOLVED') : (IS_ADMIN ? `<button class="btn btn-accent btn-sm" onclick="resolveErr(${e.id})">Resolve</button>` : HMS.badge('OPEN'))}</td>
+    </tr>`).join('') || '<tr><td colspan="7">Zero unexpected system errors recorded.</td></tr>';
+  } catch (_) {}
+}
+
+async function resolveErr(id) {
+  await HMS.api(`/api/reliability/errors/${id}/resolve`, { method: 'PATCH' });
+  HMS.toast('Error marked resolved.', 'success');
+  loadErrors();
+}
+
+verifyChain();
+loadBackups();
+loadAudit();
+loadErrors();
+</script>
+{% endblock %}

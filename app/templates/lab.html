@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Lab & Diagnostics{% endblock %}
+{% block page_title %}Laboratory Workflow (Payment &amp; Verification Gated){% endblock %}
+{% block page_subtitle %}BILLING_PENDING orders are hard-blocked until paid · Unverified results cannot be released{% endblock %}
+{% block content %}
+<div class="alert alert-info">
+  <strong>Poka-Yoke Demo Tip:</strong> Try clicking <em>Attempt Collect (Test Gate)</em> on any <code>BILLING_PENDING</code> order to verify the server-side HTTP 409 Payment Gate!
+</div>
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Laboratory Orders Queue</h2>
+    <select id="l-filter" style="width:auto;" onchange="loadLabs()">
+      <option value="">All Statuses</option>
+      <option>BILLING_PENDING</option><option>PAID</option><option>SAMPLE_PENDING</option>
+      <option>COLLECTED</option><option>ACCEPTED</option><option>PROCESSING</option>
+      <option>VERIFIED</option><option>RELEASED</option>
+    </select>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Order #</th><th>Patient</th><th>Tests &amp; Results</th><th>Bill Gate</th><th>Lab Status</th><th>Workflow Actions</th></tr></thead>
+      <tbody id="lab-tbody"><tr><td colspan="6">Loading lab orders…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const IS_LAB = {{ 'true' if current_user.roles|select('in', ['LAB_TECH','ADMIN'])|list else 'false' }};
+const CAN_WAIVE = {{ 'true' if current_user.roles|select('in', ['HOSPITAL_MANAGER','ADMIN'])|list else 'false' }};
+const IS_ONLY_ADMIN = {{ 'true' if current_user.roles == ['ADMIN'] else 'false' }};
+
+async function loadLabs() {
+  const st = document.getElementById('l-filter').value;
+  const res = await HMS.api('/api/lab-orders' + (st ? `?status=${st}` : ''));
+  document.getElementById('lab-tbody').innerHTML = res.lab_orders.map(lo => {
+    const testsHtml = lo.items.map(i => `
+      <div style="margin-bottom:4px;font-size:12px;">
+        <strong>${HMS.esc(i.test_name)}</strong>
+        ${i.result_value !== null ? `→ <strong>${HMS.esc(i.result_value)}</strong> ${HMS.esc(i.unit || '')} ${HMS.badge(i.flag)}` : `<span style="color:var(--text-muted);">(ref ${i.ref_min}–${i.ref_max} ${HMS.esc(i.unit || '')})</span>`}
+        ${(IS_LAB && !IS_ONLY_ADMIN && lo.status === 'PROCESSING') ? `<button class="btn btn-outline btn-sm" style="margin-left:6px;" onclick="enterResult(${lo.id},${i.id},'${HMS.esc(i.test_name)}')">Enter Result</button>` : ''}
+      </div>
+    `).join('');
+
+    const btns = [];
+    if (IS_LAB && lo.status === 'BILLING_PENDING') {
+      btns.push(`<button class="btn btn-outline btn-sm" onclick="advanceLab(${lo.id},'COLLECTED')">Attempt Collect (Test Gate)</button>`);
+    }
+    if (CAN_WAIVE && lo.status === 'BILLING_PENDING') {
+      btns.push(`<button class="btn btn-danger btn-sm" onclick="waiveLab(${lo.id})">Emergency Waiver</button>`);
+    }
+    if (IS_LAB && lo.status === 'PAID') btns.push(`<button class="btn btn-accent btn-sm" onclick="advanceLab(${lo.id},'COLLECTED')">Collect Sample</button>`);
+    if (IS_LAB && lo.status === 'SAMPLE_PENDING') btns.push(`<button class="btn btn-accent btn-sm" onclick="advanceLab(${lo.id},'COLLECTED')">Collect Sample</button>`);
+    if (IS_LAB && lo.status === 'COLLECTED') btns.push(`<button class="btn btn-primary btn-sm" onclick="advanceLab(${lo.id},'ACCEPTED')">Accept Specimen</button>`);
+    if (IS_LAB && lo.status === 'ACCEPTED') btns.push(`<button class="btn btn-primary btn-sm" onclick="advanceLab(${lo.id},'PROCESSING')">Start Processing</button>`);
+    if (IS_LAB && lo.status === 'PROCESSING') {
+      btns.push(`<button class="btn btn-accent btn-sm" onclick="advanceLab(${lo.id},'VERIFIED')">Verify Results</button>`);
+      btns.push(`<button class="btn btn-outline btn-sm" onclick="advanceLab(${lo.id},'RELEASED')">Test Skip Release</button>`);
+    }
+    if (IS_LAB && lo.status === 'VERIFIED') btns.push(`<button class="btn btn-primary btn-sm" onclick="advanceLab(${lo.id},'RELEASED')">Release Report</button>`);
+
+    return `<tr>
+      <td class="mono"><strong>${HMS.esc(lo.order_number)}</strong><br>${HMS.badge(lo.priority)}</td>
+      <td>${HMS.esc(lo.patient_name)}<br><span class="mono" style="font-size:11px;color:var(--text-muted);">${HMS.esc(lo.uhid)}</span></td>
+      <td>${testsHtml}</td>
+      <td><span class="mono" style="font-size:11.5px;">${HMS.esc(lo.bill_number || '—')}</span><br>${HMS.badge(lo.bill_status || 'N/A')}</td>
+      <td>${HMS.badge(lo.status)}</td>
+      <td><div class="btn-group">${btns.join('') || '—'}</div></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6">No laboratory orders found.</td></tr>';
+}
+
+async function advanceLab(id, target) {
+  try {
+    await HMS.api(`/api/lab-orders/${id}/status`, { method: 'PATCH', body: { status: target } });
+    HMS.toast(`Lab order moved to ${target}`, 'success');
+    loadLabs();
+  } catch (err) {
+    HMS.toast(err.message, 'error');
+  }
+}
+
+async function waiveLab(id) {
+  const reason = prompt('Enter mandatory emergency payment waiver reason:');
+  if (!reason || reason.trim().length < 5) return;
+  try {
+    await HMS.api(`/api/lab-orders/${id}/waiver`, { method: 'POST', body: { reason } });
+    HMS.toast('Authorized waiver applied — lab order unlocked.', 'success');
+    loadLabs();
+  } catch (err) { HMS.toast(err.message, 'error'); }
+}
+
+async function enterResult(orderId, itemId, name) {
+  const val = prompt(`Enter result value for ${name}:`);
+  if (!val) return;
+  try {
+    await HMS.api(`/api/lab-orders/${orderId}/results`, {
+      method: 'POST',
+      body: { lab_order_item_id: itemId, result_value: val.trim(), remarks: 'Entered via Lab workstation' },
+    });
+    HMS.toast('Result saved. Now click Verify Results.', 'success');
+    loadLabs();
+  } catch (err) { HMS.toast(err.message, 'error'); }
+}
+
+loadLabs();
+</script>
+{% endblock %}

@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Billing & Payments{% endblock %}
+{% block page_title %}Billing, Settlement &amp; Reconciliation{% endblock %}
+{% block page_subtitle %}Server-authoritative ServiceCatalog tariffs · Settling a lab bill unlocks the linked Lab Order automatically{% endblock %}
+{% block topbar_actions %}
+<button class="btn btn-outline btn-sm" onclick="window.print()">Print Ledger</button>
+{% endblock %}
+{% block content %}
+{% if current_user.roles|select('in', ['ADMIN','CASHIER','HOSPITAL_MANAGER'])|list %}
+<div class="grid-kpi" id="bil-summary">
+  <div class="stat-card"><div class="stat-label">Gross Billed</div><div class="stat-value" id="bs-gross">—</div></div>
+  <div class="stat-card"><div class="stat-label">Total Collected</div><div class="stat-value" id="bs-paid">—</div></div>
+  <div class="stat-card"><div class="stat-label">Pending Bills</div><div class="stat-value" id="bs-pend">—</div></div>
+  <div class="stat-card"><div class="stat-label">Paid Bills</div><div class="stat-value" id="bs-done">—</div></div>
+</div>
+{% endif %}
+
+{% if current_user.roles|select('in', ['ADMIN','CASHIER'])|list %}
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Create Service Bill (Tariff-Locked)</h2></div>
+  <form id="bill-form">
+    <div class="form-grid">
+      <div class="field"><label for="b-patient">Patient *</label><select id="b-patient" required></select></div>
+      <div class="field"><label for="b-service">Service (Catalog) *</label><select id="b-service" required></select></div>
+      <div class="field"><label for="b-qty">Quantity *</label><input id="b-qty" type="number" min="1" max="50" value="1" required></div>
+      <div class="field"><label for="b-disc">Discount (₹)</label><input id="b-disc" type="number" step="0.01" min="0" value="0"></div>
+      <div class="field"><label for="b-reason">Discount Reason (if &gt; 0)</label><input id="b-reason" placeholder="Authorized reason"></div>
+    </div>
+    <div style="margin-top:12px;display:flex;justify-content:flex-end;"><button type="submit" class="btn btn-primary">Generate Bill</button></div>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Bills &amp; Payment History</h2>
+    <select id="b-filter" style="width:auto;" onchange="loadBills()">
+      <option value="">All Statuses</option>
+      <option>PENDING</option><option>PARTIALLY_PAID</option><option>PAID</option><option>WAIVED</option><option>CANCELLED</option><option>REFUNDED</option>
+    </select>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Bill #</th><th>Patient</th><th>Line Items</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="bill-tbody"><tr><td colspan="8">Loading bills…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const CAN_PAY = {{ 'true' if current_user.roles|select('in', ['ADMIN','CASHIER'])|list else 'false' }};
+const CAN_SUMMARY = {{ 'true' if current_user.roles|select('in', ['ADMIN','CASHIER','HOSPITAL_MANAGER'])|list else 'false' }};
+
+async function init() {
+  if (CAN_PAY) {
+    const [pRes, catRes] = await Promise.all([HMS.api('/api/patients'), HMS.api('/api/catalogs')]);
+    document.getElementById('b-patient').innerHTML = pRes.patients.map(p => `<option value="${p.id}">${HMS.esc(p.uhid)} — ${HMS.esc(p.full_name)}</option>`).join('');
+    document.getElementById('b-service').innerHTML = catRes.services.map(s => `<option value="${s.id}">${HMS.esc(s.name)} — ${HMS.fmtINR(s.unit_price)}</option>`).join('');
+  }
+  await loadBills();
+}
+
+async function loadBills() {
+  if (CAN_SUMMARY) {
+    const s = await HMS.api('/api/bills/summary');
+    document.getElementById('bs-gross').textContent = HMS.fmtINR(s.gross_billed);
+    document.getElementById('bs-paid').textContent = HMS.fmtINR(s.total_collected);
+    document.getElementById('bs-pend').textContent = s.pending_count;
+    document.getElementById('bs-done').textContent = s.paid_count;
+  }
+  const st = document.getElementById('b-filter').value;
+  const res = await HMS.api('/api/bills' + (st ? `?status=${st}` : ''));
+  document.getElementById('bill-tbody').innerHTML = res.bills.map(b => {
+    const items = b.items.map(i => `${HMS.esc(i.description)} ×${i.quantity}`).join('<br>');
+    let acts = '—';
+    if (CAN_PAY && ['PENDING', 'PARTIALLY_PAID'].includes(b.status)) {
+      acts = `<div class="btn-group">
+        <button class="btn btn-accent btn-sm" onclick="payBill(${b.id},${b.balance_due})">Pay ${HMS.fmtINR(b.balance_due)}</button>
+        ${b.status==='PENDING' ? `<button class="btn btn-danger btn-sm" onclick="adjustBill(${b.id},'CANCEL')">Cancel</button>` : ''}
+      </div>`;
+    } else if (CAN_PAY && b.status === 'PAID') {
+      acts = `<button class="btn btn-outline btn-sm" onclick="adjustBill(${b.id},'REFUND')">Refund</button>`;
+    }
+    return `<tr>
+      <td class="mono"><strong>${HMS.esc(b.bill_number)}</strong></td>
+      <td>${HMS.esc(b.patient_name)}<br><span class="mono" style="font-size:11px;color:var(--text-muted);">${HMS.esc(b.uhid)}</span></td>
+      <td style="font-size:12px;">${items}</td>
+      <td class="num mono">${HMS.fmtINR(b.total_amount)}</td>
+      <td class="num mono">${HMS.fmtINR(b.paid_amount)}</td>
+      <td class="num mono"><strong>${HMS.fmtINR(b.balance_due)}</strong></td>
+      <td>${HMS.badge(b.status)}</td>
+      <td>${acts}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="8">No bills found.</td></tr>';
+}
+
+async function payBill(id, balance) {
+  const mode = prompt('Payment mode (CASH / UPI / CARD):', 'UPI');
+  if (!mode) return;
+  const amtRaw = prompt('Amount to collect (₹):', String(balance));
+  if (!amtRaw) return;
+  try {
+    await HMS.api(`/api/bills/${id}/pay`, {
+      method: 'POST',
+      body: { amount: Number(amtRaw), payment_mode: mode.trim().toUpperCase(), reference_no: 'POS-' + Date.now().toString().slice(-6) },
+    });
+    HMS.toast('Payment recorded. Any linked Lab Orders are now unlocked!', 'success');
+    loadBills();
+  } catch (err) { HMS.toast(err.message, 'error'); }
+}
+
+async function adjustBill(id, action) {
+  const reason = prompt(`Enter mandatory reason to ${action} bill:`);
+  if (!reason || reason.trim().length < 5) return;
+  try {
+    await HMS.api(`/api/bills/${id}/adjust`, { method: 'POST', body: { action, reason } });
+    HMS.toast(`Bill ${action} completed.`, 'success');
+    loadBills();
+  } catch (err) { HMS.toast(err.message, 'error'); }
+}
+
+const form = document.getElementById('bill-form');
+if (form) {
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await HMS.api('/api/bills', {
+        method: 'POST',
+        body: {
+          patient_id: Number(document.getElementById('b-patient').value),
+          items: [{ service_id: Number(document.getElementById('b-service').value), quantity: Number(document.getElementById('b-qty').value) }],
+          discount_amount: Number(document.getElementById('b-disc').value || 0),
+          reason: document.getElementById('b-reason').value.trim(),
+        },
+      });
+      HMS.toast('Bill generated from server catalog tariff.', 'success');
+      loadBills();
+    } catch (err) { HMS.toast(err.message, 'error'); }
+  });
+}
+init();
+</script>
+{% endblock %}
